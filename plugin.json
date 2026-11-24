@@ -1,0 +1,7 @@
+{
+  "name": "WallpaperEngine",
+  "description": "Antigravity Wallpaper Engine Live Wallpapers & Liquid Glass",
+  "version": "1.0.0",
+  "author": "Antigravity",
+  "main": "index.js"
+}

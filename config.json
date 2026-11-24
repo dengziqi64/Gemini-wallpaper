@@ -1,0 +1,18 @@
+{
+  "activeId": "3225111901",
+  "volume": 0,
+  "muted": true,
+  "blur": 0,
+  "scrimOpacity": 0,
+  "autoPauseOnBlur": true,
+  "autoRotateInterval": 0,
+  "playbackRate": 1,
+  "fit": "cover",
+  "saturate": 150,
+  "contrast": 110,
+  "brightness": 95,
+  "accent": "#67DCE7",
+  "glassAlpha": 40,
+  "darkness": 12,
+  "opacity": 0
+}
