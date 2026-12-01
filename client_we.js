@@ -26,7 +26,7 @@
       blur: 0,
       brightness: 95,
       contrast: 110,
-      saturation: 150,
+      saturation: 115,
       posX: 50,
       posY: 50,
       scale: 100,
@@ -53,6 +53,7 @@
       style.id = 'agy-we-style';
       document.head.appendChild(style);
     }
+    style.setAttribute('data-gw-build', 'v3-topbar');
 
     style.textContent = `
 
@@ -74,50 +75,112 @@
         --sidebar: rgba(13, 21, 36, 0.72) !important;
         --sidebar-muted: rgba(255, 255, 255, 0.08) !important;
         --sidebar-secondary: rgba(255, 255, 255, 0.14) !important;
+        --we-cyan: #22d3ee;
+        --we-cyan-sub: #38bdf8;
+        --we-cyan-glow: rgba(34, 211, 238, 0.45);
+        --we-bg: rgba(22, 28, 44, 0.92);
+        --we-border: rgba(255, 255, 255, 0.12);
+        --we-text: #f8fafc;
+        --we-text-dim: #94a3b8;
       }
 
-      /* === 2. 左侧栏深海藏青液态毛玻璃 (严格限定于侧边栏，严禁污染顶栏标题/面包屑) === */
-      aside, aside nav, [class*="bg-sidebar"], [class*="sidebar"]:not([class*="titlebar"]) {
-        background-color: rgba(13, 21, 36, 0.78) !important;
-        backdrop-filter: blur(4px) saturate(120%) !important;
-        -webkit-backdrop-filter: blur(4px) saturate(120%) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+      /* === 2. 左侧栏单层深海藏青液态毛玻璃 (顶部 40px 与第二行顶栏无缝一体，内部嵌套容器透明去重) === */
+      [role="navigation"][aria-label="Sidebar"],
+      aside:not([data-testid="feed-details"]) {
+        background-color: transparent !important;
+        background-image:
+          linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent var(--titlebar-row-height, 40px),
+            rgba(103, 220, 231, 0.14) var(--titlebar-row-height, 40px),
+            rgba(103, 220, 231, 0.14) 100%
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(8, 14, 26, 0.62) 0,
+            rgba(8, 14, 26, 0.62) calc(var(--titlebar-row-height, 40px) - 1px),
+            rgba(103, 220, 231, 0.14) calc(var(--titlebar-row-height, 40px) - 1px),
+            rgba(103, 220, 231, 0.14) var(--titlebar-row-height, 40px),
+            rgba(11, 18, 32, 0.68) var(--titlebar-row-height, 40px),
+            rgba(11, 18, 32, 0.68) 100%
+          ) !important;
+        background-position: right top, left top !important;
+        background-size: 1px 100%, 100% 100% !important;
+        background-repeat: no-repeat, no-repeat !important;
+        backdrop-filter: blur(14px) saturate(130%) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        border-right: none !important;
       }
-      aside div[class*="overflow-y-auto"], aside nav div[class*="overflow-y-auto"], [class*="sidebar"]:not([class*="titlebar"]) div[class*="overflow-y-auto"] {
+      [role="navigation"][aria-label="Sidebar"] > div:first-child,
+      [role="navigation"][aria-label="Sidebar"] nav,
+      [role="navigation"][aria-label="Sidebar"] [class*="bg-sidebar"],
+      [role="navigation"][aria-label="Sidebar"] [class*="sidebar"],
+      aside:not([data-testid="feed-details"]) nav,
+      aside:not([data-testid="feed-details"]) [class*="bg-sidebar"],
+      aside:not([data-testid="feed-details"]) [class*="sidebar"],
+      [data-peek-surface] {
+        background: transparent !important;
+        background-color: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+      }
+      [role="navigation"][aria-label="Sidebar"] div[class*="overflow-y-auto"],
+      aside:not([data-testid="feed-details"]) div[class*="overflow-y-auto"] {
         padding-bottom: 24px !important;
       }
 
-      /* === 3. 壁纸舞台背景容器 (0 遮罩、全景高饱和原生直出) === */
+      /* === 3. 壁纸舞台背景容器与“上深下透”定向控光遮罩 === */
       #agy-we-bg-container {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-        overflow: hidden;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 0 !important;
+        pointer-events: none !important;
+        overflow: hidden !important;
         background-color: #060913;
         will-change: transform;
         transform: translateZ(0);
       }
 
       .agy-we-layer {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
         opacity: 0;
-        transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
         will-change: opacity;
+        pointer-events: none !important;
+        z-index: 1 !important;
+        border: none !important;
         /* Zero filter default for 0ms compositing */
       }
 
       .agy-we-layer.active {
-        opacity: 1;
+        opacity: 1 !important;
+        z-index: 2 !important;
       }
 
-      /* 彻底禁用全局黑蒙层，让壁纸 100% 纯净呈现 */
+      /* 定向控光遮罩：上深压暗保字对比度，中段通透留白，下端适度沉底 */
       #agy-we-scrim {
-        display: none !important;
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 3 !important;
+        pointer-events: none !important;
+        background: linear-gradient(
+          to bottom,
+          rgba(6, 12, 22, 0.62) 0%,
+          rgba(6, 12, 22, 0.14) 38%,
+          rgba(6, 12, 22, 0.42) 100%
+        ) !important;
+      }
+
+      #root, .agy-shell {
+        position: relative !important;
+        z-index: 1 !important;
       }
 
       /* === 4. 苹果 iOS 液态玻璃浮动输入卡片 (1:1 对齐 DSH Composer) === */
@@ -160,16 +223,99 @@
         color: #ffffff !important;
       }
 
-      /* === 5. 顶栏液态玻璃、通透自然融入标题体系与 Mascot 头像 === */
-      header, [class*="titlebar"], [class*="topbar"], .agy-titlebar {
-        background: rgba(10, 16, 32, 0.45) !important;
-        backdrop-filter: blur(4px) !important;
-        -webkit-backdrop-filter: blur(4px) !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+      /* === 5. 统一双层顶栏为整块液态玻璃顶幕、标题/状态对称胶囊与 Mascot 徽章 === */
+      /* 第一行菜单栏外层主容器 & 第二行工具栏外层主容器：共享同一底色、模糊度与微光底线 */
+      div.shrink-0:has([data-testid="title-menu-bar"]) {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: 35px !important;
+        min-height: 35px !important;
+        position: relative !important;
+        z-index: 99999 !important;
+        pointer-events: auto !important;
+        background: rgba(8, 14, 26, 0.62) !important;
+        background-color: rgba(8, 14, 26, 0.62) !important;
+        backdrop-filter: blur(14px) saturate(130%) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        border-bottom: none !important;
+        box-shadow: none !important;
       }
 
-      /* 抹除顶栏内所有导航与面包屑容器背景，彻底消除深色黑块，实现自然通透悬浮 */
+      [data-main-content-header],
+      [data-headerless="true"] .agy-titlebar {
+        background: rgba(8, 14, 26, 0.62) !important;
+        background-color: rgba(8, 14, 26, 0.62) !important;
+        backdrop-filter: blur(14px) saturate(130%) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        border-top: none !important;
+        border-bottom: 1px solid rgba(103, 220, 231, 0.14) !important;
+        box-shadow: none !important;
+      }
+
+      /* 清除菜单栏内部、第二行嵌套容器与左上/右上浮动图标框的多重叠加底色 */
+      div.shrink-0:has([data-testid="title-menu-bar"]) > div,
+      div[data-testid="title-menu-bar"],
+      [data-testid="legacy-window-controls-reserve"],
+      [data-main-content-header] [class*="titlebar"],
+      [data-main-content-header] [data-testid="plugin-view-title-bar"],
+      [data-main-content-header] [data-testid="pane-titlebar-toolbar"],
+      [data-main-content-header] header,
+      .agy-inset-shell > div.absolute.left-0.top-0,
+      .agy-inset-shell > div.absolute.left-0.top-0 > div,
+      .agy-inset-shell > div.absolute.right-0.z-50,
+      .agy-inset-shell > div.absolute.right-0.z-50 > div,
+      [data-testid="window-controls-reserve"],
+      [data-testid="right-cluster-fade"] {
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      div[data-testid="title-menu-bar"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: 100% !important;
+        position: relative !important;
+        pointer-events: auto !important;
+      }
+
+      /* 顶部菜单项 (Antigravity / 工作区 / 视图 / 窗口) 与第二行工具图标柔和悬停交互 */
+      button[data-testid="title-menu-bar-item"],
+      [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"] {
+        border-radius: 6px !important;
+        color: rgba(241, 245, 249, 0.92) !important;
+        transition: background-color 0.18s ease, color 0.18s ease !important;
+        -webkit-app-region: no-drag !important;
+      }
+      button[data-testid="title-menu-bar-item"]:hover,
+      [data-testid="title-menu-bar"] button[data-testid="title-menu-bar-item"]:hover,
+      button[data-testid="title-menu-bar-item"][aria-expanded="true"] {
+        background-color: rgba(103, 220, 231, 0.14) !important;
+        color: #ffffff !important;
+      }
+
+      [data-main-content-header] button:not([data-testid="breadcrumb-segment"]),
+      .agy-inset-shell > div.absolute.left-0.top-0 button,
+      .agy-inset-shell > div.absolute.right-0.z-50 button {
+        border-radius: 8px !important;
+        transition: background-color 0.18s ease, color 0.18s ease !important;
+      }
+      [data-main-content-header] button:not([data-testid="breadcrumb-segment"]):hover,
+      .agy-inset-shell > div.absolute.left-0.top-0 button:hover,
+      .agy-inset-shell > div.absolute.right-0.z-50 button:hover {
+        background-color: rgba(103, 220, 231, 0.14) !important;
+        color: #ffffff !important;
+      }
+
+      /* 抹除顶栏内所有导航与面包屑容器背景，消除黑块 */
       header nav,
+      [data-main-content-header] nav,
       [class*="titlebar"] nav,
       .agy-layout-vars nav,
       nav[aria-label*="面包屑"],
@@ -184,60 +330,106 @@
         box-shadow: none !important;
       }
 
-      /* 标题胶囊：如水滴晨露般自然融入壁纸的圆角微光液态玻璃 */
+      /* 左侧标题胶囊：深透冰青玻璃 (26px 高，与右侧状态栏形成对称呼应) */
       span[data-testid="breadcrumb-segment"],
+      a[data-testid="breadcrumb-segment"],
       .agy-layout-vars nav span[role="button"],
-      [class*="titlebar"] nav span[role="button"] {
-        background: rgba(255, 255, 255, 0.12) !important;
-        backdrop-filter: blur(4px) !important;
-        -webkit-backdrop-filter: blur(4px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      [data-main-content-header] nav span[role="button"] {
+        background: rgba(10, 18, 32, 0.52) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border: 1px solid rgba(103, 220, 231, 0.22) !important;
         border-radius: 9999px !important;
-        padding: 2px 14px !important;
-        height: 28px !important;
+        padding: 0 12px !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        box-sizing: border-box !important;
         display: inline-flex !important;
         align-items: center !important;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
       }
 
       span[data-testid="breadcrumb-segment"]:hover,
+      a[data-testid="breadcrumb-segment"]:hover,
       .agy-layout-vars nav span[role="button"]:hover,
-      [class*="titlebar"] nav span[role="button"]:hover {
-        background: rgba(34, 211, 238, 0.22) !important;
-        border-color: rgba(34, 211, 238, 0.55) !important;
-        box-shadow: 0 4px 16px rgba(34, 211, 238, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
-        transform: translateY(-0.5px) !important;
+      [data-main-content-header] nav span[role="button"]:hover {
+        background: rgba(16, 32, 54, 0.72) !important;
+        border-color: rgba(103, 220, 231, 0.45) !important;
+        box-shadow: 0 4px 14px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
       }
 
       /* 标题文字：晶莹纯白、立体微光阴影 */
       span[data-testid="breadcrumb-segment"] span.truncate,
+      a[data-testid="breadcrumb-segment"] span.truncate,
       .agy-layout-vars nav span.truncate,
-      [class*="titlebar"] nav span.truncate {
+      [data-main-content-header] nav span.truncate {
         color: #ffffff !important;
         font-size: 13px !important;
         font-weight: 500 !important;
+        line-height: 18px !important;
         letter-spacing: 0.4px !important;
         text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65) !important;
       }
 
+      /* 右侧状态信息区 (#ag-usage-monitor-capsule)：同款深透冰青圆角胶囊 */
+      [data-main-content-header] #ag-usage-monitor-capsule,
+      #ag-usage-monitor-capsule[data-dock="flow"],
+      #ag-usage-monitor-capsule[data-dock="fixed"],
+      #ag-usage-monitor-capsule[data-dock="ide-titlebar"] {
+        background: rgba(10, 18, 32, 0.52) !important;
+        border: 1px solid rgba(103, 220, 231, 0.22) !important;
+        border-radius: 9999px !important;
+        padding: 2px 10px !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        box-sizing: border-box !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        overflow: visible !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+        --text-primary: rgba(248, 250, 252, 0.96);
+        --text-secondary: rgba(203, 213, 225, 0.88);
+        transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+      }
+      [data-main-content-header] #ag-usage-monitor-capsule:hover,
+      #ag-usage-monitor-capsule[data-dock="flow"]:hover,
+      #ag-usage-monitor-capsule[data-dock="fixed"]:hover,
+      #ag-usage-monitor-capsule[data-dock="ide-titlebar"]:hover {
+        background: rgba(16, 32, 54, 0.72) !important;
+        border-color: rgba(103, 220, 231, 0.45) !important;
+        box-shadow: 0 4px 14px rgba(34, 211, 238, 0.22) !important;
+      }
+
+      /* 顶栏独立 Mascot 徽章 (严格垂直居中在 35px 第一行菜单栏内，不跨栏压线) */
       #agy-mascot-avatar {
-        position: fixed;
-        top: 2px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 9999;
-        width: 44px;
-        height: 48px;
-        cursor: pointer;
+        position: fixed !important;
+        top: 5px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        z-index: 999999 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 24px !important;
+        height: 24px !important;
+        border-radius: 50% !important;
+        cursor: pointer !important;
         user-select: none;
         -webkit-app-region: no-drag;
-        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
-        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.55) !important;
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
+      }
+      #agy-mascot-avatar svg {
+        width: 24px !important;
+        height: 24px !important;
+        display: block !important;
       }
       #agy-mascot-avatar:hover {
-        transform: translateX(-50%) scale(1.15) translateY(2px);
-        filter: drop-shadow(0 0 18px rgba(103, 220, 231, 0.9));
+        transform: translateX(-50%) scale(1.16) !important;
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.85), 0 0 26px rgba(129, 140, 248, 0.45) !important;
       }
 
       /* 隐藏左下角粗笨胶囊，由顶栏 Mascot 头像优雅接管 */
@@ -245,7 +437,7 @@
         display: none !important;
       }
 
-      /* === 6. 会话气泡液态毛玻璃微调 (极速零着色器开销模式) === */
+      /* === 6. 会话气泡、AI 回复轻量高可读底板与主聊天滚动羽化 === */
       [class*="bubble"], [class*="message"], [data-message-container] {
         background-color: rgba(13, 21, 36, 0.78) !important;
         backdrop-filter: none !important;
@@ -254,8 +446,75 @@
         border-radius: 14px !important;
       }
 
+      /* AI 回复主容器：无毛玻璃开销的轻量暗色底板 */
+      [data-testid="agent-response"] {
+        background-color: rgba(10, 16, 26, 0.56) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border: 1px solid rgba(103, 220, 231, 0.12) !important;
+        border-radius: 14px !important;
+        padding: 12px 14px !important;
+      }
+      [data-testid="agent-response"] [data-testid="agent-response"] {
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+
+      /* 回复正文内行内 code 与文件胶囊强化 */
+      [data-testid="agent-response"] code:not(pre code),
+      [data-markdown-root] code:not(pre code) {
+        background-color: rgba(14, 24, 38, 0.82) !important;
+        border: 1px solid rgba(103, 220, 231, 0.24) !important;
+        border-radius: 6px !important;
+        padding: 1px 6px !important;
+      }
+      [data-testid="agent-response"] a[data-testid="entity-pill"],
+      [data-testid="agent-response"] .inline-pill,
+      [data-markdown-root] a[data-testid="entity-pill"],
+      [data-markdown-root] .inline-pill,
+      [data-markdown-root] a[href^="file://"] {
+        background-color: rgba(14, 24, 38, 0.82) !important;
+        border: 1px solid rgba(103, 220, 231, 0.24) !important;
+        border-radius: 6px !important;
+        padding: 1px 6px !important;
+      }
+
+      /* 回复正文内 Markdown 表格轻量暗色底板与细冷色边框 */
+      [data-testid="agent-response"] table,
+      [data-markdown-root] table,
+      [data-markdown-root] .agy-md-table {
+        background-color: rgba(10, 18, 30, 0.72) !important;
+        border: 1px solid rgba(103, 220, 231, 0.2) !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+      }
+      [data-testid="agent-response"] .agy-md-table > table,
+      [data-markdown-root] .agy-md-table > table {
+        background-color: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+      [data-testid="agent-response"] thead th,
+      [data-markdown-root] thead th {
+        background-color: rgba(16, 28, 46, 0.88) !important;
+        border: 1px solid rgba(103, 220, 231, 0.2) !important;
+        color: #f8fafc !important;
+      }
+      [data-testid="agent-response"] td,
+      [data-markdown-root] td {
+        background-color: rgba(10, 18, 30, 0.52) !important;
+        border: 1px solid rgba(103, 220, 231, 0.14) !important;
+      }
+
+      /* 主聊天滚动容器顶部羽化遮罩，消除向上滚动时顶栏边缘硬裁切 */
+      [data-main-content-body] [data-testid="autoscroll-viewport"] {
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 100%) !important;
+        mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 100%) !important;
+      }
+
       /* === 7. 【核心防穿透】弹窗、模态对话框、设置页与浮层：高遮蔽防穿透液态毛玻璃体系 === */
-      /* 遮罩背景：变暗并叠加 18px 雾化，彻底隔离底层会话文本与立绘干扰 */
+      /* 遮罩背景：变暗并叠加雾化，彻底隔离底层会话文本与立绘干扰 */
       .settings-modal-backdrop,
       [class*="modal-backdrop"],
       [class*="dialog-backdrop"],
@@ -298,34 +557,37 @@
       /* 气泡菜单、下拉选择框、右键菜单与 Tooltip 浮层防透 */
       [role="menu"],
       [role="listbox"],
+      .surface-opaque,
+      [data-testid="title-menu-bar"] .surface-opaque,
       [data-radix-popper-content-wrapper] > div,
       [class*="popover-content"],
       [class*="dropdown-content"],
       [class*="select-content"],
       [class*="tooltip-content"] {
         background-color: rgba(16, 23, 40, 0.96) !important;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
+        z-index: 99999 !important;
       }
 
       /* === 8. 现代化液态毛玻璃壁纸模态抽屉 === */
       #agy-we-modal {
-        position: fixed;
-        inset: 0;
-        z-index: 10000;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 1000000 !important;
         display: none;
-        align-items: center;
-        justify-content: center;
-        background: rgba(4, 7, 16, 0.65);
+        align-items: center !important;
+        justify-content: center !important;
+        background: rgba(0, 0, 0, 0.45) !important;
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
         animation: agy-fade-in 0.22s ease-out;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       }
       #agy-we-modal.visible {
-        display: flex;
+        display: flex !important;
       }
 
       @keyframes agy-fade-in {
@@ -333,131 +595,9 @@
         to { opacity: 1; transform: scale(1); }
       }
 
-      .agy-modal-window {
-        width: 92vw;
-        max-width: 660px;
-        height: 90vh;
-        max-height: 860px;
-        background: rgba(22, 28, 44, 0.92);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 18px;
-        display: flex;
-        flex-direction: column;
-        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8), 0 0 30px rgba(34, 211, 238, 0.15);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        overflow: hidden;
-        color: #f8fafc;
-        user-select: none;
-      }
-
-      .agy-win-titlebar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 16px 0 16px;
-        background: rgba(255, 255, 255, 0.03);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        min-height: 42px;
-      }
-      .agy-win-tabs {
-        display: flex;
-        align-items: flex-end;
-        gap: 6px;
-      }
-      .agy-win-tab {
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-bottom: none;
-        border-radius: 8px 8px 0 0;
-        padding: 6px 14px;
-        font-size: 13px;
-        font-weight: 600;
-        color: #f1f5f9;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-      }
-      .agy-win-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .agy-win-btn {
-        background: transparent;
-        border: none;
-        color: #94a3b8;
-        font-size: 13px;
-        cursor: pointer;
-        padding: 4px;
-        border-radius: 4px;
-      }
-      .agy-win-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #f8fafc;
-      }
       .agy-win-close:hover {
         background: rgba(239, 68, 68, 0.8) !important;
         color: #ffffff !important;
-      }
-
-      .agy-modal-body {
-        flex: 1;
-        overflow-y: auto;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-      .agy-current-card {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        padding: 12px 14px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      .agy-current-avatar {
-        width: 48px;
-        height: 48px;
-        border-radius: 10px;
-        object-fit: cover;
-        background: #0b0f1c;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-      }
-      .agy-current-info {
-        flex: 1;
-        min-width: 0;
-      }
-      .agy-current-title {
-        font-size: 14px;
-        font-weight: 700;
-        color: #f8fafc;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .agy-current-sub {
-        font-size: 11px;
-        color: #94a3b8;
-      }
-      .agy-btn-action {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 6px;
-        padding: 5px 12px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #f1f5f9;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-      .agy-btn-action:hover {
-        background: rgba(34, 211, 238, 0.2);
-        border-color: #22d3ee;
-        color: #ffffff;
       }
 
       .agy-gallery-wrap {
@@ -471,16 +611,6 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-      }
-      .agy-search-input {
-        flex: 1;
-        background: rgba(0, 0, 0, 0.3);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-size: 12px;
-        color: #f8fafc;
-        outline: none;
       }
       .agy-filter-pills {
         display: flex;
@@ -548,18 +678,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-    
-
-      
-:root {
-  --we-cyan: #22d3ee;
-  --we-cyan-sub: #38bdf8;
-  --we-cyan-glow: rgba(34, 211, 238, 0.45);
-  --we-bg: rgba(22, 28, 44, 0.92);
-  --we-border: rgba(255, 255, 255, 0.12);
-  --we-text: #f8fafc;
-  --we-text-dim: #94a3b8;
-}
 
 /* 模态主窗口 (1:1 还原 Wallpaper Engine 亚克力与液态玻璃风格) */
 .agy-modal-window {
@@ -1363,84 +1481,6 @@
   flex-direction: column;
   gap: 11px;
 }
-
-
-      /* 宿主背景舞台挂载 */
-      #agy-we-bg-container {
-        position: fixed !important;
-        inset: 0 !important;
-        z-index: 0 !important;
-        overflow: hidden !important;
-        pointer-events: none !important;
-      }
-      .agy-we-layer {
-        position: absolute !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: cover !important;
-        opacity: 0;
-        transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
-        pointer-events: none !important;
-        z-index: 1 !important;
-        border: none !important;
-      }
-      .agy-we-layer.active {
-        opacity: 1 !important;
-        z-index: 2 !important;
-      }
-      #root, .agy-shell {
-        position: relative !important;
-        z-index: 1 !important;
-      }
-
-      /* 模态浮层包裹 */
-      #agy-we-modal {
-        position: fixed !important;
-        inset: 0 !important;
-        z-index: 1000000 !important;
-        display: none;
-        align-items: center !important;
-        justify-content: center !important;
-        background: rgba(0, 0, 0, 0.45) !important;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-      }
-      #agy-we-modal.visible {
-        display: flex !important;
-      }
-
-      /* 顶栏原生菜单栏 (Antigravity 工作区 视图 窗口) 高层级常驻保障，防遮挡防覆盖 */
-      div[data-testid="title-menu-bar"],
-      .shrink-0:has(> [data-testid="title-menu-bar"]),
-      div:has(> [data-testid="title-menu-bar"]) {
-        display: flex !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        height: 35px !important;
-        min-height: 35px !important;
-        position: relative !important;
-        z-index: 99999 !important;
-        pointer-events: auto !important;
-      }
-
-      /* 顶栏独立 Mascot 徽章 (在宿主顶栏悬浮) */
-      #agy-mascot-avatar {
-        position: fixed !important;
-        top: 6px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        z-index: 999999 !important;
-        width: 32px !important;
-        height: 32px !important;
-        border-radius: 50% !important;
-        cursor: pointer !important;
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.7) !important;
-        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-      }
-      #agy-mascot-avatar:hover {
-        transform: translateX(-50%) scale(1.15) !important;
-      }
     `;
   }
 
@@ -1495,6 +1535,12 @@
       bgContainer.appendChild(imageLayer);
 
       document.body.prepend(bgContainer);
+    }
+
+    if (!document.getElementById('agy-we-scrim')) {
+      const scrim = document.createElement('div');
+      scrim.id = 'agy-we-scrim';
+      bgContainer.appendChild(scrim);
     }
 
     // 悬浮顶栏 Mascot
@@ -1898,8 +1944,8 @@
                 </div>
                 <div class="agy-slider-row">
                   <span class="agy-slider-label">饱和度</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-saturation" min="0" max="250" value="150" />
-                  <span class="agy-value-badge" id="agy-badge-saturation">150 %</span>
+                  <input type="range" class="agy-cyan-slider" id="agy-slider-saturation" min="0" max="250" value="115" />
+                  <span class="agy-value-badge" id="agy-badge-saturation">115 %</span>
                 </div>
                 <div class="agy-slider-row">
                   <span class="agy-slider-label">水平</span>
@@ -2089,8 +2135,20 @@
     const bgContainer = document.getElementById('agy-we-bg-container');
     if (!bgContainer) return;
 
-    const filters = `blur(${state.config.blur}px) brightness(${state.config.brightness}%) contrast(${state.config.contrast}%) saturate(${state.config.saturation}%)`;
-    bgContainer.style.filter = filters;
+    const filterParts = [];
+    if (state.config.blur && state.config.blur !== 0) {
+      filterParts.push(`blur(${state.config.blur}px)`);
+    }
+    if (state.config.brightness !== undefined && state.config.brightness !== 100) {
+      filterParts.push(`brightness(${state.config.brightness}%)`);
+    }
+    if (state.config.contrast !== undefined && state.config.contrast !== 100) {
+      filterParts.push(`contrast(${state.config.contrast}%)`);
+    }
+    if (state.config.saturation !== undefined && state.config.saturation !== 100) {
+      filterParts.push(`saturate(${state.config.saturation}%)`);
+    }
+    bgContainer.style.filter = filterParts.length > 0 ? filterParts.join(' ') : 'none';
     bgContainer.style.opacity = (1 - (state.config.opacity / 100));
     bgContainer.style.transform = `scale(${state.config.scale / 100}) translate(${state.config.posX - 50}%, ${state.config.posY - 50}%)`;
     
@@ -2184,6 +2242,8 @@
           state.config.muted = !t.classList.contains('active');
           const vid = state.activeSlot === 'a' ? document.getElementById('agy-we-video-a') : document.getElementById('agy-we-video-b');
           if (vid) vid.muted = state.config.muted;
+        } else if (t.id === 'agy-guard-toggle') {
+          state.config.autoPauseOnBlur = t.classList.contains('active');
         }
       });
     });
@@ -2223,11 +2283,32 @@
       const data = await resp.json();
       state.connected = true;
       state.wallpapers = data.wallpapers || [];
+      if (data && data.config) {
+        if (data.config.saturate !== undefined && data.config.saturation === undefined) {
+          data.config.saturation = data.config.saturate;
+        }
+        Object.assign(state.config, data.config);
+        const satSlider = document.getElementById('agy-slider-saturation');
+        const satBadge = document.getElementById('agy-badge-saturation');
+        if (satSlider && state.config.saturation !== undefined) {
+          satSlider.value = String(state.config.saturation);
+          updateSliderFill(satSlider);
+        }
+        if (satBadge && state.config.saturation !== undefined) {
+          satBadge.textContent = state.config.saturation + ' %';
+        }
+        applyFilters();
+      }
       renderCards();
-      let targetId = null;
-      try { targetId = localStorage.getItem('agy_we_active_id'); } catch(_) {}
+      let targetId = (data && data.config && data.config.activeId) ? String(data.config.activeId) : null;
+      if (!targetId) {
+        try { targetId = localStorage.getItem('agy_we_active_id'); } catch(_) {}
+      }
       if (!targetId) targetId = state.config.activeId || (state.wallpapers[0] ? state.wallpapers[0].id : null);
-      if (!state.currentPlayingId || state.currentPlayingId !== String(targetId)) {
+      if (!state.currentPlayingId || state.currentPlayingId !== String(targetId) || (() => {
+        const curVid = state.activeSlot === 'a' ? document.getElementById('agy-we-video-a') : document.getElementById('agy-we-video-b');
+        return curVid && curVid.error;
+      })()) {
         if (targetId) applyWallpaperById(targetId, false);
       }
     } catch (e) {
@@ -2314,15 +2395,22 @@
     }, 240);
   }
 
-  // 监听 WebWallGL 场景首帧就绪通知
+  // 监听 WebWallGL 场景首帧就绪 / 兜底回落通知
   window.addEventListener('message', (e) => {
-    if (e.data && e.data.type === 'WE_SCENE_READY') {
-      const iframe = document.getElementById('agy-we-iframe');
-      if (iframe && iframe.style.display !== 'none') {
-        const videoA = document.getElementById('agy-we-video-a');
-        const videoB = document.getElementById('agy-we-video-b');
-        const imgLayer = document.getElementById('agy-we-image');
+    if (!e.data) return;
+    const iframe = document.getElementById('agy-we-iframe');
+    const videoA = document.getElementById('agy-we-video-a');
+    const videoB = document.getElementById('agy-we-video-b');
+    const imgLayer = document.getElementById('agy-we-image');
+    if (e.data.type === 'WE_SCENE_READY') {
+      if (iframe && iframe.style.display !== 'none' && (!e.data.id || String(state.config.activeId) === String(e.data.id))) {
         fadeToLayer(iframe, [videoA, videoB, imgLayer]);
+      }
+    } else if (e.data.type === 'WE_SCENE_FALLBACK' && e.data.id) {
+      if (String(state.config.activeId) === String(e.data.id) && imgLayer) {
+        imgLayer.onerror = () => { imgLayer.src = `${SERVER_URL}/media/preview/${e.data.id}`; };
+        imgLayer.src = `${SERVER_URL}/media/frame/${e.data.id}`;
+        fadeToLayer(imgLayer, [videoA, videoB, iframe]);
       }
     }
   });
@@ -2396,9 +2484,17 @@
       nextVideo.oncanplay = startCrossfade;
       nextVideo.onloadeddata = startCrossfade;
       nextVideo.onplaying = startCrossfade;
+      nextVideo.onerror = () => {
+        if (thisGen !== switchGeneration || !imgLayer) return;
+        const frameUrl = `${SERVER_URL}/media/frame/${target.id}`;
+        const previewUrl = `${SERVER_URL}/media/preview/${target.id}`;
+        imgLayer.onerror = () => { imgLayer.src = previewUrl; };
+        imgLayer.src = frameUrl;
+        fadeToLayer(imgLayer, [curVideo, nextVideo, iframe]);
+      };
 
       const mediaUrl = `${SERVER_URL}${target.videoUrl}`;
-      if (nextVideo.src !== mediaUrl) {
+      if (nextVideo.src !== mediaUrl || nextVideo.error) {
         nextVideo.src = mediaUrl;
       }
       nextVideo.play().catch(() => {});
@@ -2423,38 +2519,34 @@
       // 场景 / WebGL 实时动态渲染 或 纯原画超清呈现
       if (target.hasScenePkg && iframe) {
         const liveSrc = `${SERVER_URL}/scene-live/index.html?type=scene&src=${target.id}&mediaBase=${SERVER_URL}/scene-files`;
-        
-        let hotSwapped = false;
-        if (iframe.dataset.loaded === '1') {
-          try {
-            iframe.style.display = 'block';
-            iframe.contentWindow.postMessage({ __weLive: 1, op: 'resume' }, '*');
-            iframe.contentWindow.postMessage({
-              __weLive: 1,
-              op: 'setWallpaper',
-              payload: { type: 'scene', src: target.id, mediaBase: `${SERVER_URL}/scene-files` }
-            }, '*');
-            hotSwapped = true;
-          } catch (_) {}
+        // 先确保 iframe 拥有真实屏幕尺寸 (否则 WebGL 0x0 画布会导致着色器编译失败)
+        iframe.style.display = 'block';
+        iframe.offsetWidth;
+
+        // 切换新场景期间先用高清预览图垫底，彻底消除加载等待期与兼容兜底的黑屏
+        if (imgLayer) {
+          const preloader = new Image();
+          preloader.onload = () => {
+            if (thisGen !== switchGeneration) return;
+            imgLayer.src = preloader.src;
+            if (!iframe.classList.contains('active')) {
+              fadeToLayer(imgLayer, [videoA, videoB]);
+            }
+          };
+          preloader.onerror = () => {
+            if (thisGen !== switchGeneration) return;
+            imgLayer.src = `${SERVER_URL}/media/preview/${target.id}`;
+            if (!iframe.classList.contains('active')) {
+              fadeToLayer(imgLayer, [videoA, videoB]);
+            }
+          };
+          preloader.src = `${SERVER_URL}/media/frame/${target.id}`;
         }
 
-        if (hotSwapped) {
-          fadeToLayer(iframe, [videoA, videoB, imgLayer]);
-        } else {
-          iframe.style.display = 'block';
-          iframe.dataset.loaded = '1';
-          if (iframe.src !== liveSrc) {
-            iframe.src = liveSrc;
-          }
-          let sceneDone = false;
-          const onReady = () => {
-            if (sceneDone || thisGen !== switchGeneration) return;
-            sceneDone = true;
-            fadeToLayer(iframe, [videoA, videoB, imgLayer]);
-          };
-          iframe.onload = onReady;
-          setTimeout(onReady, 600);
-        }
+        // 每次切换场景均以全新干净的 WebGL 上下文装载，彻底杜绝旧 iframe postMessage 状态残留导致卡死/黑屏
+        iframe.classList.remove('active');
+        iframe.dataset.loaded = '1';
+        iframe.src = `${liveSrc}&_ts=${Date.now()}`;
       } else {
         // 纯静态原画壁纸
         if (imgLayer) {
@@ -2493,9 +2585,11 @@
   // 10. 智能节能与失焦休眠守卫 (Auto Pause & Thermal Throttle Guard)
   let isWindowFocused = document.hasFocus();
   function updateThermalState() {
+    if (state.config.autoPauseOnBlur === false) return;
     const shouldPlay = isWindowFocused && !document.hidden;
     const videoA = document.getElementById('agy-we-video-a');
     const videoB = document.getElementById('agy-we-video-b');
+    const iframe = document.getElementById('agy-we-iframe');
     const activeVid = state.activeSlot === 'a' ? videoA : videoB;
     const inactiveVid = state.activeSlot === 'a' ? videoB : videoA;
     if (inactiveVid && !inactiveVid.paused) inactiveVid.pause();
@@ -2510,10 +2604,111 @@
         }
       }
     }
+    if (iframe && iframe.classList.contains('active') && iframe.contentWindow) {
+      try {
+        iframe.contentWindow.postMessage({ __weLive: 1, op: shouldPlay ? 'resume' : 'pause' }, '*');
+      } catch (_) {}
+    }
   }
   window.addEventListener('blur', () => { isWindowFocused = false; updateThermalState(); });
   window.addEventListener('focus', () => { isWindowFocused = true; updateThermalState(); });
   document.addEventListener('visibilitychange', updateThermalState);
+
+  function ensureUsageCapsuleStyled() {
+    const capsuleHost = document.getElementById('ag-usage-monitor-capsule');
+    if (!capsuleHost || !capsuleHost.shadowRoot) return false;
+    const dock = capsuleHost.getAttribute('data-dock');
+    const existing = capsuleHost.shadowRoot.getElementById('agy-we-capsule-style');
+    if (dock === 'composer') {
+      if (existing) existing.remove();
+      return true;
+    }
+    if (!existing) {
+      const s = document.createElement('style');
+      s.id = 'agy-we-capsule-style';
+      s.textContent = `
+        :host(.wm-capsule-host) {
+          height: 26px !important;
+          min-height: 26px !important;
+          gap: 4px !important;
+          align-items: center !important;
+          line-height: 18px !important;
+        }
+        .wm-multi-btn,
+        .wm-capsule-btn {
+          height: 20px !important;
+          min-height: 20px !important;
+          padding: 0 7px !important;
+          border-radius: 9999px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          line-height: 18px !important;
+          overflow: visible !important;
+        }
+        .wm-multi-btn:hover,
+        .wm-capsule-btn:hover {
+          background: rgba(103, 220, 231, 0.14) !important;
+        }
+        .wm-multi-label,
+        .wm-cap-slot,
+        .wm-slot-text,
+        .wm-ctx-pct,
+        .wm-quota-text {
+          display: inline-flex !important;
+          align-items: center !important;
+          height: 18px !important;
+          line-height: 18px !important;
+          overflow: visible !important;
+          text-overflow: clip !important;
+          font-variant-numeric: tabular-nums !important;
+        }
+        .wm-multi-label {
+          min-width: auto !important;
+        }
+        .wm-ctx-seg {
+          width: auto !important;
+          min-width: 58px !important;
+          padding-right: 2px !important;
+          gap: 5px !important;
+          justify-content: center !important;
+          align-items: center !important;
+          overflow: visible !important;
+        }
+        .wm-ring-svg {
+          display: block !important;
+          flex-shrink: 0 !important;
+        }
+        .wm-ctx-pct {
+          width: auto !important;
+          min-width: 30px !important;
+          padding-right: 2px !important;
+        }
+        .wm-sep {
+          height: 10px !important;
+          align-self: center !important;
+        }
+      `;
+      capsuleHost.shadowRoot.appendChild(s);
+    }
+    return true;
+  }
+
+  let capsuleObserverStarted = false;
+  function watchUsageCapsule() {
+    ensureUsageCapsuleStyled();
+    if (capsuleObserverStarted || !document.body) return;
+    capsuleObserverStarted = true;
+    let queued = false;
+    const obs = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        ensureUsageCapsuleStyled();
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
 
   // 9. 自启动保证
   function ensureMounted() {
@@ -2523,6 +2718,7 @@
     }
     injectStyles();
     mountDOM();
+    watchUsageCapsule();
     fetchInventory();
   }
 

@@ -45,7 +45,7 @@ try {
 
 const http = require('http');
 const os = require('os');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 const PORT = 43196;
 const CONFIG_FILE = path.join(__dirname, 'config.json');
@@ -62,7 +62,7 @@ let userConfig = {
   autoRotateInterval: 0,
   playbackRate: 1.0,
   fit: 'cover',
-  saturate: 150,
+  saturate: 115,
   contrast: 110,
   brightness: 95,
   accent: '#67DCE7',
@@ -87,8 +87,13 @@ function saveConfig() {
   }
 }
 
-// 自动探测 Steam 路径
+// 自动探测 Steam 路径 (优先纯文件系统检查并持久化缓存，零 cmd/reg 子进程)
+let _cachedSteamPaths = null;
 function detectSteamPaths() {
+  if (_cachedSteamPaths && _cachedSteamPaths.workshopRoot && fs.existsSync(_cachedSteamPaths.workshopRoot)) {
+    return _cachedSteamPaths;
+  }
+
   const candidateRoots = [
     'D:\\Steam',
     'D:\\SteamLibrary',
@@ -98,37 +103,18 @@ function detectSteamPaths() {
     'F:\\SteamLibrary',
   ];
 
-  // 尝试从注册表读取
-  try {
-    const regCmd = 'reg query "HKCU\\Software\\Valve\\Steam" /v SteamPath';
-    const regOut = execSync(regCmd, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
-    const match = /SteamPath\s+REG_SZ\s+(.+)/i.exec(regOut);
-    if (match && match[1]) {
-      const regPath = path.normalize(match[1].trim());
-      if (fs.existsSync(regPath) && !candidateRoots.includes(regPath)) {
-        candidateRoots.unshift(regPath);
-      }
-    }
-  } catch (e) {}
-
   let weAppRoot = null;
   let workshopRoot = null;
 
-  for (const root of candidateRoots) {
-    const weDir = path.join(root, 'steamapps', 'common', 'wallpaper_engine');
-    const wsDir = path.join(root, 'steamapps', 'workshop', 'content', '431960');
-    if (fs.existsSync(wsDir)) {
-      workshopRoot = wsDir;
+  const scanCandidates = (roots) => {
+    for (const root of roots) {
+      const weDir = path.join(root, 'steamapps', 'common', 'wallpaper_engine');
+      const wsDir = path.join(root, 'steamapps', 'workshop', 'content', '431960');
+      if (fs.existsSync(wsDir)) workshopRoot = wsDir;
+      if (fs.existsSync(weDir)) weAppRoot = weDir;
+      if (workshopRoot) return true;
     }
-    if (fs.existsSync(weDir)) {
-      weAppRoot = weDir;
-    }
-    if (workshopRoot) break;
-  }
-
-  // 检查 libraryfolders.vdf
-  if (!workshopRoot) {
-    for (const root of candidateRoots) {
+    for (const root of roots) {
       const vdfPath = path.join(root, 'steamapps', 'libraryfolders.vdf');
       if (fs.existsSync(vdfPath)) {
         try {
@@ -140,16 +126,36 @@ function detectSteamPaths() {
             const wsDir = path.join(libPath, 'steamapps', 'workshop', 'content', '431960');
             if (fs.existsSync(wsDir)) {
               workshopRoot = wsDir;
-              break;
+              return true;
             }
           }
         } catch (e) {}
       }
-      if (workshopRoot) break;
     }
+    return false;
+  };
+
+  // 1. 优先纯 fs 检查，完全不启动任何子进程
+  if (!scanCandidates(candidateRoots)) {
+    // 2. 仅当常见路径都不存在时，才使用 execFileSync('reg.exe') 直接读取（绕过 cmd.exe）
+    try {
+      const regOut = execFileSync(
+        'reg.exe',
+        ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'],
+        { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }
+      );
+      const match = /SteamPath\s+REG_SZ\s+(.+)/i.exec(regOut);
+      if (match && match[1]) {
+        const regPath = path.normalize(match[1].trim());
+        if (fs.existsSync(regPath) && !candidateRoots.includes(regPath)) {
+          scanCandidates([regPath]);
+        }
+      }
+    } catch (e) {}
   }
 
-  return { weAppRoot, workshopRoot };
+  _cachedSteamPaths = { weAppRoot, workshopRoot };
+  return _cachedSteamPaths;
 }
 
 // 扫描所有已安装壁纸
