@@ -12,7 +12,15 @@
   "contrast": 110,
   "brightness": 95,
   "accent": "#67DCE7",
-  "glassAlpha": 40,
+  "glassAlpha": 65,
+  "glassColor": "#0b1220",
+  "glassOpacity": 65,
+  "glassBlur": 14,
+  "borderOpacity": 35,
+  "thoughtMode": "off",
+  "leftBarGlass": true,
+  "titleBarGlass": true,
+  "sidebarRadius": "0px",
   "darkness": 12,
   "opacity": 0
 }

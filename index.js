@@ -14,6 +14,18 @@
 
   const SERVER_URL = 'http://127.0.0.1:43196';
 
+  const CONFIG_STORAGE_KEY = 'agy_we_config';
+  const APPEARANCE_DEFAULTS = {
+    glassColor: '#0b1220',
+    glassOpacity: 65,
+    glassBlur: 14,
+    borderOpacity: 35,
+    thoughtMode: 'off',
+    leftBarGlass: true,
+    titleBarGlass: true,
+    sidebarRadius: '0px',
+  };
+
   const GLOBAL_STATE_KEY = '__AGY_WE_STATE__';
   let state = window[GLOBAL_STATE_KEY] || {
     connected: false,
@@ -35,6 +47,7 @@
       autoPauseOnBlur: true,
       fit: 'cover',
       playbackRate: 1.0,
+      ...APPEARANCE_DEFAULTS,
     },
     currentTab: 'wallpapers',
     isPropsView: false,
@@ -43,6 +56,18 @@
     filterType: 'all',
     searchKeyword: '',
   };
+  try {
+    const cachedCfg = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (cachedCfg) {
+      const parsed = JSON.parse(cachedCfg);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.saturate !== undefined && parsed.saturation === undefined) {
+          parsed.saturation = parsed.saturate;
+        }
+        Object.assign(state.config, parsed);
+      }
+    }
+  } catch (_) {}
   window[GLOBAL_STATE_KEY] = state;
 
   // 1. 注入样式
@@ -53,7 +78,7 @@
       style.id = 'agy-we-style';
       document.head.appendChild(style);
     }
-    style.setAttribute('data-gw-build', 'v3-topbar');
+    style.setAttribute('data-gw-build', 'v4-glass-vars');
 
     style.textContent = `
 
@@ -72,9 +97,23 @@
         --background: transparent !important;
         --shell: transparent !important;
         --shell-canvas: transparent !important;
-        --sidebar: rgba(13, 21, 36, 0.72) !important;
+        --sidebar: var(--we-sidebar-bg, rgba(11, 18, 32, 0.68)) !important;
         --sidebar-muted: rgba(255, 255, 255, 0.08) !important;
         --sidebar-secondary: rgba(255, 255, 255, 0.14) !important;
+        --we-topbar-bg: rgba(8, 14, 26, 0.62);
+        --we-topbar-filter: blur(14px) saturate(130%);
+        --we-topbar-border: rgba(103, 220, 231, 0.14);
+        --we-sidebar-top-bg: rgba(8, 14, 26, 0.62);
+        --we-sidebar-bg: rgba(11, 18, 32, 0.68);
+        --we-sidebar-filter: blur(14px) saturate(130%);
+        --we-sidebar-border: rgba(103, 220, 231, 0.14);
+        --we-sidebar-radius: 0px;
+        --we-ai-bg: rgba(10, 16, 26, 0.56);
+        --we-ai-filter: none;
+        --we-ai-border: rgba(103, 220, 231, 0.12);
+        --we-pill-bg: rgba(10, 18, 32, 0.52);
+        --we-pill-border: rgba(103, 220, 231, 0.22);
+        --we-code-border: rgba(103, 220, 231, 0.24);
         --we-cyan: #22d3ee;
         --we-cyan-sub: #38bdf8;
         --we-cyan-glow: rgba(34, 211, 238, 0.45);
@@ -93,24 +132,26 @@
             to bottom,
             transparent 0,
             transparent var(--titlebar-row-height, 40px),
-            rgba(103, 220, 231, 0.14) var(--titlebar-row-height, 40px),
-            rgba(103, 220, 231, 0.14) 100%
+            var(--we-sidebar-border, rgba(103, 220, 231, 0.14)) var(--titlebar-row-height, 40px),
+            var(--we-sidebar-border, rgba(103, 220, 231, 0.14)) 100%
           ),
           linear-gradient(
             to bottom,
-            rgba(8, 14, 26, 0.62) 0,
-            rgba(8, 14, 26, 0.62) calc(var(--titlebar-row-height, 40px) - 1px),
-            rgba(103, 220, 231, 0.14) calc(var(--titlebar-row-height, 40px) - 1px),
-            rgba(103, 220, 231, 0.14) var(--titlebar-row-height, 40px),
-            rgba(11, 18, 32, 0.68) var(--titlebar-row-height, 40px),
-            rgba(11, 18, 32, 0.68) 100%
+            var(--we-sidebar-top-bg, rgba(8, 14, 26, 0.62)) 0,
+            var(--we-sidebar-top-bg, rgba(8, 14, 26, 0.62)) calc(var(--titlebar-row-height, 40px) - 1px),
+            var(--we-topbar-border, rgba(103, 220, 231, 0.14)) calc(var(--titlebar-row-height, 40px) - 1px),
+            var(--we-topbar-border, rgba(103, 220, 231, 0.14)) var(--titlebar-row-height, 40px),
+            var(--we-sidebar-bg, rgba(11, 18, 32, 0.68)) var(--titlebar-row-height, 40px),
+            var(--we-sidebar-bg, rgba(11, 18, 32, 0.68)) 100%
           ) !important;
         background-position: right top, left top !important;
         background-size: 1px 100%, 100% 100% !important;
         background-repeat: no-repeat, no-repeat !important;
-        backdrop-filter: blur(14px) saturate(130%) !important;
-        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        backdrop-filter: var(--we-sidebar-filter, blur(14px) saturate(130%)) !important;
+        -webkit-backdrop-filter: var(--we-sidebar-filter, blur(14px) saturate(130%)) !important;
         border-right: none !important;
+        border-radius: var(--we-sidebar-radius, 0px) !important;
+        overflow: hidden !important;
       }
       [role="navigation"][aria-label="Sidebar"] > div:first-child,
       [role="navigation"][aria-label="Sidebar"] nav,
@@ -234,22 +275,22 @@
         position: relative !important;
         z-index: 99999 !important;
         pointer-events: auto !important;
-        background: rgba(8, 14, 26, 0.62) !important;
-        background-color: rgba(8, 14, 26, 0.62) !important;
-        backdrop-filter: blur(14px) saturate(130%) !important;
-        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        background: var(--we-topbar-bg, rgba(8, 14, 26, 0.62)) !important;
+        background-color: var(--we-topbar-bg, rgba(8, 14, 26, 0.62)) !important;
+        backdrop-filter: var(--we-topbar-filter, blur(14px) saturate(130%)) !important;
+        -webkit-backdrop-filter: var(--we-topbar-filter, blur(14px) saturate(130%)) !important;
         border-bottom: none !important;
         box-shadow: none !important;
       }
 
       [data-main-content-header],
       [data-headerless="true"] .agy-titlebar {
-        background: rgba(8, 14, 26, 0.62) !important;
-        background-color: rgba(8, 14, 26, 0.62) !important;
-        backdrop-filter: blur(14px) saturate(130%) !important;
-        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        background: var(--we-topbar-bg, rgba(8, 14, 26, 0.62)) !important;
+        background-color: var(--we-topbar-bg, rgba(8, 14, 26, 0.62)) !important;
+        backdrop-filter: var(--we-topbar-filter, blur(14px) saturate(130%)) !important;
+        -webkit-backdrop-filter: var(--we-topbar-filter, blur(14px) saturate(130%)) !important;
         border-top: none !important;
-        border-bottom: 1px solid rgba(103, 220, 231, 0.14) !important;
+        border-bottom: 1px solid var(--we-topbar-border, rgba(103, 220, 231, 0.14)) !important;
         box-shadow: none !important;
       }
 
@@ -335,10 +376,10 @@
       a[data-testid="breadcrumb-segment"],
       .agy-layout-vars nav span[role="button"],
       [data-main-content-header] nav span[role="button"] {
-        background: rgba(10, 18, 32, 0.52) !important;
+        background: var(--we-pill-bg, rgba(10, 18, 32, 0.52)) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        border: 1px solid rgba(103, 220, 231, 0.22) !important;
+        border: 1px solid var(--we-pill-border, rgba(103, 220, 231, 0.22)) !important;
         border-radius: 9999px !important;
         padding: 0 12px !important;
         height: 26px !important;
@@ -377,8 +418,8 @@
       #ag-usage-monitor-capsule[data-dock="flow"],
       #ag-usage-monitor-capsule[data-dock="fixed"],
       #ag-usage-monitor-capsule[data-dock="ide-titlebar"] {
-        background: rgba(10, 18, 32, 0.52) !important;
-        border: 1px solid rgba(103, 220, 231, 0.22) !important;
+        background: var(--we-pill-bg, rgba(10, 18, 32, 0.52)) !important;
+        border: 1px solid var(--we-pill-border, rgba(103, 220, 231, 0.22)) !important;
         border-radius: 9999px !important;
         padding: 2px 10px !important;
         height: 26px !important;
@@ -392,6 +433,8 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
         --text-primary: rgba(248, 250, 252, 0.96);
         --text-secondary: rgba(203, 213, 225, 0.88);
+        --metric-danger: #f87171;
+        --metric-warn: #fbbf24;
         transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
       }
       [data-main-content-header] #ag-usage-monitor-capsule:hover,
@@ -446,17 +489,19 @@
         border-radius: 14px !important;
       }
 
-      /* AI 回复主容器：无毛玻璃开销的轻量暗色底板 */
+      /* AI 回复主容器：由 --we-ai-bg / --we-ai-filter / --we-ai-border 驱动 */
       [data-testid="agent-response"] {
-        background-color: rgba(10, 16, 26, 0.56) !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        border: 1px solid rgba(103, 220, 231, 0.12) !important;
+        background-color: var(--we-ai-bg, rgba(10, 16, 26, 0.56)) !important;
+        backdrop-filter: var(--we-ai-filter, none) !important;
+        -webkit-backdrop-filter: var(--we-ai-filter, none) !important;
+        border: 1px solid var(--we-ai-border, rgba(103, 220, 231, 0.12)) !important;
         border-radius: 14px !important;
         padding: 12px 14px !important;
       }
       [data-testid="agent-response"] [data-testid="agent-response"] {
         background-color: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         border: none !important;
         padding: 0 !important;
       }
@@ -465,7 +510,7 @@
       [data-testid="agent-response"] code:not(pre code),
       [data-markdown-root] code:not(pre code) {
         background-color: rgba(14, 24, 38, 0.82) !important;
-        border: 1px solid rgba(103, 220, 231, 0.24) !important;
+        border: 1px solid var(--we-code-border, rgba(103, 220, 231, 0.24)) !important;
         border-radius: 6px !important;
         padding: 1px 6px !important;
       }
@@ -475,7 +520,7 @@
       [data-markdown-root] .inline-pill,
       [data-markdown-root] a[href^="file://"] {
         background-color: rgba(14, 24, 38, 0.82) !important;
-        border: 1px solid rgba(103, 220, 231, 0.24) !important;
+        border: 1px solid var(--we-code-border, rgba(103, 220, 231, 0.24)) !important;
         border-radius: 6px !important;
         padding: 1px 6px !important;
       }
@@ -485,7 +530,7 @@
       [data-markdown-root] table,
       [data-markdown-root] .agy-md-table {
         background-color: rgba(10, 18, 30, 0.72) !important;
-        border: 1px solid rgba(103, 220, 231, 0.2) !important;
+        border: 1px solid var(--we-pill-border, rgba(103, 220, 231, 0.22)) !important;
         border-radius: 10px !important;
         overflow: hidden !important;
       }
@@ -498,13 +543,13 @@
       [data-testid="agent-response"] thead th,
       [data-markdown-root] thead th {
         background-color: rgba(16, 28, 46, 0.88) !important;
-        border: 1px solid rgba(103, 220, 231, 0.2) !important;
+        border: 1px solid var(--we-pill-border, rgba(103, 220, 231, 0.22)) !important;
         color: #f8fafc !important;
       }
       [data-testid="agent-response"] td,
       [data-markdown-root] td {
         background-color: rgba(10, 18, 30, 0.52) !important;
-        border: 1px solid rgba(103, 220, 231, 0.14) !important;
+        border: 1px solid var(--we-topbar-border, rgba(103, 220, 231, 0.14)) !important;
       }
 
       /* 主聊天滚动容器顶部羽化遮罩，消除向上滚动时顶栏边缘硬裁切 */
@@ -524,20 +569,31 @@
         -webkit-backdrop-filter: blur(4px);
       }
 
-      /* 对话框 / 设置窗主体：高密度深海藏青毛玻璃，严防底层正文透射重叠 */
+      /* 对话框 / 轻量提示框 / 设置窗主体：高密度深海藏青毛玻璃，严防纯白方块与底层穿透 */
       .settings-modal-container,
       .agy-dialog,
       [role="dialog"],
+      [role="alertdialog"],
+      [data-radix-dialog-content],
+      [data-radix-alert-dialog-content],
+      [data-testid="toast-notification"],
+      [data-hover-card-popup],
+      .agy-overlay,
       [class*="modal-container"],
-      [class*="modal-window"],
-      [data-radix-dialog-content] {
+      [class*="modal-window"] {
         --background: rgba(16, 22, 38, 0.94) !important;
+        --card: rgba(16, 22, 38, 0.94) !important;
+        --popover: rgba(16, 23, 40, 0.96) !important;
+        --foreground: #f8fafc !important;
+        --card-foreground: #f8fafc !important;
+        --popover-foreground: #f8fafc !important;
         background: rgba(16, 22, 38, 0.94) !important;
         background-color: rgba(16, 22, 38, 0.94) !important;
-        backdrop-filter: blur(8px) saturate(120%) !important;
-        -webkit-backdrop-filter: blur(8px) saturate(120%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.16) !important;
-        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px rgba(103, 220, 231, 0.18) !important;
+        color: #f8fafc !important;
+        backdrop-filter: blur(12px) saturate(125%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(125%) !important;
+        border: 1px solid rgba(103, 220, 231, 0.22) !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px rgba(103, 220, 231, 0.16) !important;
       }
 
       /* 设置窗右侧内容面板：彻底阻断底层穿透 */
@@ -1713,29 +1769,13 @@
               </div>
             </div>
 
-            <!-- 6. 标签页 2: 外观 - 玻璃 UI 与主题设置 (Image 5 & Image 4) -->
+            <!-- 6. 标签页 2: 外观 - 玻璃 UI 与细节设置 -->
             <div class="agy-tab-panel" id="agy-panel-appearance">
               <div class="agy-theme-section">
-                <!-- 主题 -->
-                <div class="agy-sec-header">
-                  <div class="agy-sec-title">主题</div>
-                  <button class="agy-icon-btn" id="agy-btn-reset-theme" title="重置主题">↺</button>
-                </div>
-                <div class="agy-track-row">
-                  <div>
-                    <div class="agy-track-title">主题随壁纸</div>
-                    <div class="agy-track-hint">试验性功能 · 关 = 不按壁纸自动改深浅主题 (默认关)</div>
-                  </div>
-                  <div class="agy-toggle" id="agy-toggle-theme-wp">
-                    <div class="agy-toggle-thumb"></div>
-                  </div>
-                </div>
-
                 <!-- 细节 -->
                 <div class="agy-sec-header">
                   <div class="agy-sec-title">细节</div>
                   <div class="agy-sec-icons">
-                    <button class="agy-icon-btn">^</button>
                     <button class="agy-icon-btn" id="agy-btn-reset-details" title="重置细节">↺</button>
                   </div>
                 </div>
@@ -1745,11 +1785,23 @@
                   <span class="agy-value-badge" id="agy-badge-border">35 %</span>
                 </div>
 
+                <!-- 侧边栏圆角 -->
+                <div class="agy-slider-row">
+                  <span class="agy-slider-label">侧边栏圆角</span>
+                  <select class="agy-dropdown-select" id="agy-select-sidebar-radius" style="flex: 1;">
+                    <option value="0px" selected>0px</option>
+                    <option value="8px">8px</option>
+                    <option value="12px">12px</option>
+                    <option value="16px">16px</option>
+                    <option value="24px">24px</option>
+                  </select>
+                  <button class="agy-icon-btn" id="agy-btn-reset-radius" title="重置圆角">↺</button>
+                </div>
+
                 <!-- 玻璃 UI -->
                 <div class="agy-sec-header">
                   <div class="agy-sec-title">玻璃 UI</div>
                   <div class="agy-sec-icons">
-                    <button class="agy-icon-btn">^</button>
                     <button class="agy-icon-btn" id="agy-btn-reset-glass" title="重置玻璃 UI">↺</button>
                   </div>
                 </div>
@@ -1758,52 +1810,39 @@
                 <div class="agy-slider-row">
                   <span class="agy-slider-label">玻璃颜色</span>
                   <div class="agy-color-swatches-row" id="agy-glass-color-swatches">
-                    <div class="agy-color-circle" style="background: #ffffff;" data-color="#ffffff"></div>
-                    <div class="agy-color-circle active" style="background: #0f2936;" data-color="#0f2936"></div>
-                    <div class="agy-color-circle" style="background: #38bdf8;" data-color="#38bdf8"></div>
-                    <div class="agy-color-circle" style="background: #f472b6;" data-color="#f472b6"></div>
-                    <div class="agy-color-circle" style="background: #fb923c;" data-color="#fb923c"></div>
-                    <div class="agy-color-circle" style="background: #fb7185;" data-color="#fb7185"></div>
-                    <div class="agy-color-circle" style="background: #0f172a;" data-color="#0f172a"></div>
-                    <span class="agy-link-custom">自定义</span>
+                    <div class="agy-color-circle active" style="background: #0b1220;" data-color="#0b1220" title="深海藏青 (默认)"></div>
+                    <div class="agy-color-circle" style="background: #ffffff;" data-color="#ffffff" title="冰霜白"></div>
+                    <div class="agy-color-circle" style="background: #0f2936;" data-color="#0f2936" title="深海青"></div>
+                    <div class="agy-color-circle" style="background: #38bdf8;" data-color="#38bdf8" title="天青蓝"></div>
+                    <div class="agy-color-circle" style="background: #f472b6;" data-color="#f472b6" title="樱花粉"></div>
+                    <div class="agy-color-circle" style="background: #fb923c;" data-color="#fb923c" title="落日橙"></div>
+                    <div class="agy-color-circle" style="background: #fb7185;" data-color="#fb7185" title="绯红玫瑰"></div>
+                    <div class="agy-color-circle" style="background: #0f172a;" data-color="#0f172a" title="极夜蓝"></div>
+                    <label class="agy-link-custom" for="agy-glass-color-custom" style="cursor: pointer;">自定义<input type="color" id="agy-glass-color-custom" value="#0b1220" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;" /></label>
                   </div>
                 </div>
 
                 <!-- 玻璃透明度 -->
                 <div class="agy-slider-row">
                   <span class="agy-slider-label">玻璃透明度</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-glass-opacity" min="0" max="100" value="40" />
-                  <span class="agy-value-badge" id="agy-badge-glass-opacity">40 %</span>
+                  <input type="range" class="agy-cyan-slider" id="agy-slider-glass-opacity" min="0" max="100" value="65" />
+                  <span class="agy-value-badge" id="agy-badge-glass-opacity">65 %</span>
                 </div>
 
                 <!-- 雾化 -->
                 <div class="agy-slider-row">
                   <span class="agy-slider-label">雾化</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-glass-blur" min="0" max="30" value="9" />
-                  <span class="agy-value-badge" id="agy-badge-glass-blur">9 px</span>
+                  <input type="range" class="agy-cyan-slider" id="agy-slider-glass-blur" min="0" max="30" value="14" />
+                  <span class="agy-value-badge" id="agy-badge-glass-blur">14 px</span>
                 </div>
 
-                <!-- 额外补雾化的选择器 -->
+                <!-- 思考块 / 回复底板液态玻璃 -->
                 <div class="agy-segmented-block">
-                  <div class="agy-track-title">额外补雾化的选择器</div>
-                  <div class="agy-track-hint">给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）</div>
-                  <input type="text" class="agy-text-input" id="agy-input-extra-selectors" placeholder="例如 .dsh-mobile-control_panel, .dir..." />
-                </div>
-
-                <!-- 玻璃保真度 -->
-                <div class="agy-slider-row">
-                  <span class="agy-slider-label">玻璃保真度</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-glass-fidelity" min="0" max="100" value="20" />
-                  <span class="agy-value-badge" id="agy-badge-glass-fidelity">20 %</span>
-                </div>
-
-                <!-- 思考块液态玻璃 -->
-                <div class="agy-segmented-block">
-                  <div class="agy-track-title">思考块液态玻璃</div>
-                  <div class="agy-track-hint">对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）</div>
+                  <div class="agy-track-title">思考块 / 回复底板液态玻璃</div>
+                  <div class="agy-track-hint">AI 回复底板三挡：关（轻量半透明）/ 液态玻璃 / 原生实底</div>
                   <div class="agy-segmented-group" id="agy-seg-thought">
-                    <div class="agy-seg-btn" data-val="off">关</div>
-                    <div class="agy-seg-btn active" data-val="liquid">液态玻璃</div>
+                    <div class="agy-seg-btn active" data-val="off">关</div>
+                    <div class="agy-seg-btn" data-val="liquid">液态玻璃</div>
                     <div class="agy-seg-btn" data-val="native">原生</div>
                   </div>
                 </div>
@@ -1812,7 +1851,7 @@
                 <div class="agy-track-row">
                   <div>
                     <div class="agy-track-title">左侧栏液态玻璃</div>
-                    <div class="agy-track-hint">左侧栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）</div>
+                    <div class="agy-track-hint">左侧栏跟随玻璃配方（玻璃颜色 / 透明度 / 雾化 / 边框）</div>
                   </div>
                   <div class="agy-toggle active" id="agy-toggle-left-bar">
                     <div class="agy-toggle-thumb"></div>
@@ -1823,102 +1862,11 @@
                 <div class="agy-track-row">
                   <div>
                     <div class="agy-track-title">标题栏液态玻璃</div>
-                    <div class="agy-track-hint">标题栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）</div>
+                    <div class="agy-track-hint">双层顶栏跟随玻璃配方（玻璃颜色 / 透明度 / 雾化 / 边框）</div>
                   </div>
                   <div class="agy-toggle active" id="agy-toggle-title-bar">
                     <div class="agy-toggle-thumb"></div>
                   </div>
-                </div>
-
-                <!-- 第三方弹窗不透明底 -->
-                <div class="agy-track-row">
-                  <div>
-                    <div class="agy-track-title">第三方弹窗不透明底</div>
-                    <div class="agy-track-hint">给第三方插件的弹窗补实底</div>
-                  </div>
-                  <div class="agy-toggle active" id="agy-toggle-thirdparty-opaque">
-                    <div class="agy-toggle-thumb"></div>
-                  </div>
-                </div>
-
-                <!-- 市场吸顶条裁掉下层内容 -->
-                <div class="agy-track-row">
-                  <div>
-                    <div class="agy-track-title">市场吸顶条裁掉下层内容</div>
-                    <div class="agy-track-hint">吸顶的搜索/分类条下面不再透出卡片</div>
-                  </div>
-                  <div class="agy-toggle active" id="agy-toggle-sticky-clip">
-                    <div class="agy-toggle-thumb"></div>
-                  </div>
-                </div>
-
-                <!-- 市场吸顶条·渐隐宽度 -->
-                <div class="agy-slider-row">
-                  <span class="agy-slider-label">市场吸顶条·渐隐宽度</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-sticky-fade" min="0" max="60" value="26" />
-                  <span class="agy-value-badge" id="agy-badge-sticky-fade">26 px</span>
-                </div>
-
-                <!-- 详细玻璃调节 -->
-                <div class="agy-track-row">
-                  <div>
-                    <div class="agy-track-title">详细玻璃调节</div>
-                    <div class="agy-track-hint">各面独立配置、放置细纲等进阶旋钮（默认收起）</div>
-                  </div>
-                  <div class="agy-toggle" id="agy-toggle-detail-glass">
-                    <div class="agy-toggle-thumb"></div>
-                  </div>
-                </div>
-
-                <!-- 内容面玻璃·独立配置 -->
-                <div class="agy-track-row">
-                  <div>
-                    <div class="agy-track-title">内容面玻璃·独立配置</div>
-                    <div class="agy-track-hint">阅读文件页 / 编辑器 / 终端的底色</div>
-                  </div>
-                  <div class="agy-toggle active" id="agy-toggle-content-glass">
-                    <div class="agy-toggle-thumb"></div>
-                  </div>
-                </div>
-
-                <!-- 内容面透明度 -->
-                <div class="agy-slider-row">
-                  <span class="agy-slider-label">内容面透明度</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-content-opacity" min="0" max="100" value="20" />
-                  <span class="agy-value-badge" id="agy-badge-content-opacity">20 %</span>
-                </div>
-
-                <!-- 内容面底色 -->
-                <div class="agy-slider-row">
-                  <span class="agy-slider-label">内容面底色</span>
-                  <div class="agy-color-swatches-row" id="agy-content-color-swatches">
-                    <div class="agy-color-circle agy-color-none" data-color="transparent" title="无底色"></div>
-                    <div class="agy-color-circle" style="background: #ffffff;" data-color="#ffffff"></div>
-                    <div class="agy-color-circle active" style="background: #0f2936;" data-color="#0f2936"></div>
-                    <div class="agy-color-circle" style="background: #38bdf8;" data-color="#38bdf8"></div>
-                    <div class="agy-color-circle" style="background: #f472b6;" data-color="#f472b6"></div>
-                    <div class="agy-color-circle" style="background: #fb923c;" data-color="#fb923c"></div>
-                    <div class="agy-color-circle" style="background: #fb7185;" data-color="#fb7185"></div>
-                    <div class="agy-color-circle" style="background: #0f172a;" data-color="#0f172a"></div>
-                    <span class="agy-link-custom">自定义</span>
-                  </div>
-                </div>
-
-                <!-- 侧边栏圆角 -->
-                <div class="agy-slider-row">
-                  <span class="agy-slider-label">侧边栏圆角</span>
-                  <select class="agy-dropdown-select" id="agy-select-sidebar-radius" style="flex: 1;">
-                    <option value="0px">0px</option>
-                    <option value="8px">8px</option>
-                    <option value="12px" selected>12px</option>
-                    <option value="16px">16px</option>
-                    <option value="24px">24px</option>
-                  </select>
-                  <button class="agy-icon-btn" id="agy-btn-reset-radius" title="重置圆角">↺</button>
-                </div>
-
-                <div class="agy-footer-action-wrap">
-                  <button class="agy-btn-footer" id="agy-btn-more-appearance">更多外观设置 ›</button>
                 </div>
               </div>
             </div>
@@ -2074,6 +2022,7 @@
     state.modalOpen = !state.modalOpen;
     if (state.modalOpen) {
       modal.classList.add('visible');
+      syncAppearanceControls();
       renderCards();
     } else {
       modal.classList.remove('visible');
@@ -2161,6 +2110,194 @@
     });
   }
 
+  function hexToRgb(hex) {
+    const clean = String(hex || '').trim().replace('#', '');
+    const full = clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean;
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return { r: 11, g: 18, b: 32 };
+    return {
+      r: parseInt(full.slice(0, 2), 16),
+      g: parseInt(full.slice(2, 4), 16),
+      b: parseInt(full.slice(4, 6), 16),
+    };
+  }
+
+  let saveConfigTimer = null;
+  function saveConfigSnapshot(immediate = false) {
+    const payload = {
+      ...state.config,
+      saturate: state.config.saturation,
+      glassAlpha: state.config.glassOpacity,
+    };
+    try {
+      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+
+    const pushToServer = () => {
+      fetch(`${SERVER_URL}/api/config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    };
+
+    if (saveConfigTimer) {
+      clearTimeout(saveConfigTimer);
+      saveConfigTimer = null;
+    }
+    if (immediate) {
+      pushToServer();
+    } else {
+      saveConfigTimer = setTimeout(pushToServer, 160);
+    }
+  }
+
+  function applyAppearance() {
+    const root = document.documentElement;
+    if (!root) return;
+
+    const glassColor = state.config.glassColor || APPEARANCE_DEFAULTS.glassColor;
+    const glassOpacity = Number.isFinite(Number(state.config.glassOpacity))
+      ? Math.max(0, Math.min(100, Number(state.config.glassOpacity)))
+      : APPEARANCE_DEFAULTS.glassOpacity;
+    const glassBlur = Number.isFinite(Number(state.config.glassBlur))
+      ? Math.max(0, Math.min(30, Number(state.config.glassBlur)))
+      : APPEARANCE_DEFAULTS.glassBlur;
+    const borderOpacity = Number.isFinite(Number(state.config.borderOpacity))
+      ? Math.max(0, Math.min(100, Number(state.config.borderOpacity)))
+      : APPEARANCE_DEFAULTS.borderOpacity;
+    const thoughtMode = state.config.thoughtMode || APPEARANCE_DEFAULTS.thoughtMode;
+    const leftBarGlass = state.config.leftBarGlass !== false;
+    const titleBarGlass = state.config.titleBarGlass !== false;
+    const sidebarRadius = state.config.sidebarRadius || APPEARANCE_DEFAULTS.sidebarRadius;
+
+    const { r, g, b } = hexToRgb(glassColor);
+    const isDefaultTint = String(glassColor).toLowerCase() === '#0b1220';
+    const topR = isDefaultTint ? 8 : Math.round(r * 0.85);
+    const topG = isDefaultTint ? 14 : Math.round(g * 0.85);
+    const topB = isDefaultTint ? 26 : Math.round(b * 0.88);
+    const aiR = isDefaultTint ? 10 : r;
+    const aiG = isDefaultTint ? 16 : g;
+    const aiB = isDefaultTint ? 26 : b;
+    const pillR = isDefaultTint ? 10 : Math.round(r * 0.9);
+    const pillG = isDefaultTint ? 18 : Math.round(g * 0.95);
+    const pillB = isDefaultTint ? 32 : b;
+
+    const opRatio = glassOpacity / 100;
+    const topbarAlpha = +Math.min(0.96, opRatio * 0.9538).toFixed(3);
+    const sidebarAlpha = +Math.min(0.96, opRatio * 1.0462).toFixed(3);
+    const aiAlpha = +Math.min(0.94, opRatio * 0.8615).toFixed(3);
+    const pillAlpha = +Math.min(0.92, opRatio * 0.8).toFixed(3);
+
+    const bdRatio = borderOpacity / 100;
+    const edgeBorderAlpha = +Math.min(0.9, bdRatio * 0.4).toFixed(3);
+    const aiBorderAlpha = +Math.min(0.9, bdRatio * 0.3429).toFixed(3);
+    const pillBorderAlpha = +Math.min(0.95, bdRatio * 0.6286).toFixed(3);
+    const codeBorderAlpha = +Math.min(0.95, bdRatio * 0.6857).toFixed(3);
+
+    const glassFilter = glassBlur > 0 ? `blur(${glassBlur}px) saturate(130%)` : 'none';
+
+    const topbarBg = titleBarGlass ? `rgba(${topR}, ${topG}, ${topB}, ${topbarAlpha})` : 'rgba(13, 19, 31, 0.92)';
+    const topbarFilter = titleBarGlass ? glassFilter : 'none';
+    const topbarBorder = titleBarGlass ? `rgba(103, 220, 231, ${edgeBorderAlpha})` : 'rgba(255, 255, 255, 0.08)';
+
+    const sidebarBg = leftBarGlass ? `rgba(${r}, ${g}, ${b}, ${sidebarAlpha})` : 'rgba(13, 19, 31, 0.92)';
+    const sidebarFilter = leftBarGlass ? glassFilter : 'none';
+    const sidebarBorder = leftBarGlass ? `rgba(103, 220, 231, ${edgeBorderAlpha})` : 'rgba(255, 255, 255, 0.08)';
+
+    let aiBg = `rgba(${aiR}, ${aiG}, ${aiB}, ${aiAlpha})`;
+    let aiFilter = 'none';
+    let aiBorder = `rgba(103, 220, 231, ${aiBorderAlpha})`;
+    if (thoughtMode === 'liquid') {
+      aiFilter = glassBlur > 0 ? `blur(${Math.max(4, Math.round(glassBlur * 0.65))}px) saturate(120%)` : 'none';
+    } else if (thoughtMode === 'native') {
+      aiBg = 'rgba(13, 18, 28, 0.92)';
+      aiFilter = 'none';
+      aiBorder = 'rgba(255, 255, 255, 0.08)';
+    }
+
+    root.style.setProperty('--we-topbar-bg', topbarBg);
+    root.style.setProperty('--we-topbar-filter', topbarFilter);
+    root.style.setProperty('--we-topbar-border', topbarBorder);
+    root.style.setProperty('--we-sidebar-top-bg', topbarBg);
+    root.style.setProperty('--we-sidebar-bg', sidebarBg);
+    root.style.setProperty('--we-sidebar-filter', sidebarFilter);
+    root.style.setProperty('--we-sidebar-border', sidebarBorder);
+    root.style.setProperty('--we-sidebar-radius', sidebarRadius);
+    root.style.setProperty('--we-ai-bg', aiBg);
+    root.style.setProperty('--we-ai-filter', aiFilter);
+    root.style.setProperty('--we-ai-border', aiBorder);
+    root.style.setProperty('--we-pill-bg', `rgba(${pillR}, ${pillG}, ${pillB}, ${pillAlpha})`);
+    root.style.setProperty('--we-pill-border', `rgba(103, 220, 231, ${pillBorderAlpha})`);
+    root.style.setProperty('--we-code-border', `rgba(103, 220, 231, ${codeBorderAlpha})`);
+  }
+
+  function syncAppearanceControls() {
+    const modal = document.getElementById('agy-we-modal');
+    if (!modal) return;
+
+    const sliderBindings = [
+      { id: 'agy-slider-volume', badge: 'agy-badge-volume', unit: ' %', val: state.config.volume ?? 0 },
+      { id: 'agy-slider-blur', badge: 'agy-badge-blur', unit: ' px', val: state.config.blur ?? 0 },
+      { id: 'agy-slider-brightness', badge: 'agy-badge-brightness', unit: ' %', val: state.config.brightness ?? 95 },
+      { id: 'agy-slider-contrast', badge: 'agy-badge-contrast', unit: ' %', val: state.config.contrast ?? 110 },
+      { id: 'agy-slider-saturation', badge: 'agy-badge-saturation', unit: ' %', val: state.config.saturation ?? 115 },
+      { id: 'agy-slider-posx', badge: 'agy-badge-posx', unit: ' %', val: state.config.posX ?? 50 },
+      { id: 'agy-slider-posy', badge: 'agy-badge-posy', unit: ' %', val: state.config.posY ?? 50 },
+      { id: 'agy-slider-scale', badge: 'agy-badge-scale', unit: ' %', val: state.config.scale ?? 100 },
+      { id: 'agy-slider-opacity', badge: 'agy-badge-opacity', unit: ' %', val: state.config.opacity ?? 0 },
+      { id: 'agy-slider-darkness', badge: 'agy-badge-darkness', unit: ' %', val: state.config.darkness ?? 50 },
+      { id: 'agy-slider-border', badge: 'agy-badge-border', unit: ' %', val: state.config.borderOpacity ?? APPEARANCE_DEFAULTS.borderOpacity },
+      { id: 'agy-slider-glass-opacity', badge: 'agy-badge-glass-opacity', unit: ' %', val: state.config.glassOpacity ?? APPEARANCE_DEFAULTS.glassOpacity },
+      { id: 'agy-slider-glass-blur', badge: 'agy-badge-glass-blur', unit: ' px', val: state.config.glassBlur ?? APPEARANCE_DEFAULTS.glassBlur },
+    ];
+    sliderBindings.forEach(s => {
+      const el = document.getElementById(s.id);
+      const bd = document.getElementById(s.badge);
+      if (el) {
+        el.value = String(s.val);
+        updateSliderFill(el);
+      }
+      if (bd) bd.textContent = s.val + s.unit;
+    });
+
+    const colorVal = String(state.config.glassColor || APPEARANCE_DEFAULTS.glassColor).toLowerCase();
+    const swatchRow = document.getElementById('agy-glass-color-swatches');
+    if (swatchRow) {
+      swatchRow.querySelectorAll('.agy-color-circle').forEach(sw => {
+        sw.classList.toggle('active', String(sw.getAttribute('data-color') || '').toLowerCase() === colorVal);
+      });
+    }
+    const customInput = document.getElementById('agy-glass-color-custom');
+    if (customInput && /^#[0-9a-f]{6}$/i.test(colorVal)) {
+      customInput.value = colorVal;
+    }
+
+    const thoughtMode = state.config.thoughtMode || APPEARANCE_DEFAULTS.thoughtMode;
+    const thoughtGrp = document.getElementById('agy-seg-thought');
+    if (thoughtGrp) {
+      thoughtGrp.querySelectorAll('.agy-seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-val') === thoughtMode);
+      });
+    }
+
+    const leftToggle = document.getElementById('agy-toggle-left-bar');
+    if (leftToggle) leftToggle.classList.toggle('active', state.config.leftBarGlass !== false);
+
+    const titleToggle = document.getElementById('agy-toggle-title-bar');
+    if (titleToggle) titleToggle.classList.toggle('active', state.config.titleBarGlass !== false);
+
+    const trackToggle = document.getElementById('agy-track-toggle');
+    if (trackToggle) trackToggle.classList.toggle('active', state.config.muted === false);
+
+    const guardToggle = document.getElementById('agy-guard-toggle');
+    if (guardToggle) guardToggle.classList.toggle('active', state.config.autoPauseOnBlur !== false);
+
+    const radiusSel = document.getElementById('agy-select-sidebar-radius');
+    if (radiusSel) radiusSel.value = state.config.sidebarRadius || APPEARANCE_DEFAULTS.sidebarRadius;
+  }
+
   // 5. 事件绑定
   function bindModalEvents() {
     const modal = document.getElementById('agy-we-modal');
@@ -2199,22 +2336,19 @@
 
     // 滑块联动
     const sliders = [
-      { id: 'agy-slider-volume', badge: 'agy-badge-volume', unit: ' %', key: 'volume' },
-      { id: 'agy-slider-blur', badge: 'agy-badge-blur', unit: ' px', key: 'blur' },
-      { id: 'agy-slider-brightness', badge: 'agy-badge-brightness', unit: ' %', key: 'brightness' },
-      { id: 'agy-slider-contrast', badge: 'agy-badge-contrast', unit: ' %', key: 'contrast' },
-      { id: 'agy-slider-saturation', badge: 'agy-badge-saturation', unit: ' %', key: 'saturation' },
-      { id: 'agy-slider-posx', badge: 'agy-badge-posx', unit: ' %', key: 'posX' },
-      { id: 'agy-slider-posy', badge: 'agy-badge-posy', unit: ' %', key: 'posY' },
-      { id: 'agy-slider-scale', badge: 'agy-badge-scale', unit: ' %', key: 'scale' },
-      { id: 'agy-slider-opacity', badge: 'agy-badge-opacity', unit: ' %', key: 'opacity' },
-      { id: 'agy-slider-darkness', badge: 'agy-badge-darkness', unit: ' %', key: 'darkness' },
-      { id: 'agy-slider-border', badge: 'agy-badge-border', unit: ' %' },
-      { id: 'agy-slider-glass-opacity', badge: 'agy-badge-glass-opacity', unit: ' %' },
-      { id: 'agy-slider-glass-blur', badge: 'agy-badge-glass-blur', unit: ' px' },
-      { id: 'agy-slider-glass-fidelity', badge: 'agy-badge-glass-fidelity', unit: ' %' },
-      { id: 'agy-slider-sticky-fade', badge: 'agy-badge-sticky-fade', unit: ' px' },
-      { id: 'agy-slider-content-opacity', badge: 'agy-badge-content-opacity', unit: ' %' }
+      { id: 'agy-slider-volume', badge: 'agy-badge-volume', unit: ' %', key: 'volume', kind: 'filter' },
+      { id: 'agy-slider-blur', badge: 'agy-badge-blur', unit: ' px', key: 'blur', kind: 'filter' },
+      { id: 'agy-slider-brightness', badge: 'agy-badge-brightness', unit: ' %', key: 'brightness', kind: 'filter' },
+      { id: 'agy-slider-contrast', badge: 'agy-badge-contrast', unit: ' %', key: 'contrast', kind: 'filter' },
+      { id: 'agy-slider-saturation', badge: 'agy-badge-saturation', unit: ' %', key: 'saturation', kind: 'filter' },
+      { id: 'agy-slider-posx', badge: 'agy-badge-posx', unit: ' %', key: 'posX', kind: 'filter' },
+      { id: 'agy-slider-posy', badge: 'agy-badge-posy', unit: ' %', key: 'posY', kind: 'filter' },
+      { id: 'agy-slider-scale', badge: 'agy-badge-scale', unit: ' %', key: 'scale', kind: 'filter' },
+      { id: 'agy-slider-opacity', badge: 'agy-badge-opacity', unit: ' %', key: 'opacity', kind: 'filter' },
+      { id: 'agy-slider-darkness', badge: 'agy-badge-darkness', unit: ' %', key: 'darkness', kind: 'filter' },
+      { id: 'agy-slider-border', badge: 'agy-badge-border', unit: ' %', key: 'borderOpacity', kind: 'appearance' },
+      { id: 'agy-slider-glass-opacity', badge: 'agy-badge-glass-opacity', unit: ' %', key: 'glassOpacity', kind: 'appearance' },
+      { id: 'agy-slider-glass-blur', badge: 'agy-badge-glass-blur', unit: ' px', key: 'glassBlur', kind: 'appearance' },
     ];
 
     sliders.forEach(s => {
@@ -2228,9 +2362,15 @@
           updateSliderFill(el);
           if (s.key) {
             state.config[s.key] = parseFloat(val);
-            applyFilters();
+            if (s.kind === 'appearance') {
+              applyAppearance();
+            } else {
+              applyFilters();
+            }
+            saveConfigSnapshot(false);
           }
         });
+        el.addEventListener('change', () => saveConfigSnapshot(true));
       }
     });
 
@@ -2244,7 +2384,14 @@
           if (vid) vid.muted = state.config.muted;
         } else if (t.id === 'agy-guard-toggle') {
           state.config.autoPauseOnBlur = t.classList.contains('active');
+        } else if (t.id === 'agy-toggle-left-bar') {
+          state.config.leftBarGlass = t.classList.contains('active');
+          applyAppearance();
+        } else if (t.id === 'agy-toggle-title-bar') {
+          state.config.titleBarGlass = t.classList.contains('active');
+          applyAppearance();
         }
+        saveConfigSnapshot(true);
       });
     });
 
@@ -2254,19 +2401,95 @@
         btn.addEventListener('click', () => {
           grp.querySelectorAll('.agy-seg-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
+          if (grp.id === 'agy-seg-thought') {
+            state.config.thoughtMode = btn.getAttribute('data-val') || 'off';
+            applyAppearance();
+            saveConfigSnapshot(true);
+          }
         });
       });
     });
 
-    // Swatches
-    modal.querySelectorAll('.agy-color-swatches-row').forEach(row => {
-      row.querySelectorAll('.agy-color-circle').forEach(sw => {
+    // 玻璃颜色预设色板 & 自定义拾色器
+    const glassSwatches = document.getElementById('agy-glass-color-swatches');
+    if (glassSwatches) {
+      glassSwatches.querySelectorAll('.agy-color-circle').forEach(sw => {
         sw.addEventListener('click', () => {
-          row.querySelectorAll('.agy-color-circle').forEach(s => s.classList.remove('active'));
+          glassSwatches.querySelectorAll('.agy-color-circle').forEach(s => s.classList.remove('active'));
           sw.classList.add('active');
+          const color = sw.getAttribute('data-color');
+          if (color) {
+            state.config.glassColor = color;
+            const customPicker = document.getElementById('agy-glass-color-custom');
+            if (customPicker && /^#[0-9a-f]{6}$/i.test(color)) customPicker.value = color;
+            applyAppearance();
+            saveConfigSnapshot(true);
+          }
         });
       });
-    });
+    }
+    const customColorInput = document.getElementById('agy-glass-color-custom');
+    if (customColorInput) {
+      customColorInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (glassSwatches) {
+          glassSwatches.querySelectorAll('.agy-color-circle').forEach(s => s.classList.remove('active'));
+        }
+        state.config.glassColor = val;
+        applyAppearance();
+        saveConfigSnapshot(false);
+      });
+      customColorInput.addEventListener('change', () => saveConfigSnapshot(true));
+    }
+
+    // 侧边栏圆角
+    const radiusSelect = document.getElementById('agy-select-sidebar-radius');
+    if (radiusSelect) {
+      radiusSelect.addEventListener('change', (e) => {
+        state.config.sidebarRadius = e.target.value;
+        applyAppearance();
+        saveConfigSnapshot(true);
+      });
+    }
+
+    // 外观重置按钮
+    const btnResetRadius = document.getElementById('agy-btn-reset-radius');
+    if (btnResetRadius) {
+      btnResetRadius.addEventListener('click', () => {
+        state.config.sidebarRadius = APPEARANCE_DEFAULTS.sidebarRadius;
+        syncAppearanceControls();
+        applyAppearance();
+        saveConfigSnapshot(true);
+      });
+    }
+    const btnResetDetails = document.getElementById('agy-btn-reset-details');
+    if (btnResetDetails) {
+      btnResetDetails.addEventListener('click', () => {
+        state.config.borderOpacity = APPEARANCE_DEFAULTS.borderOpacity;
+        state.config.sidebarRadius = APPEARANCE_DEFAULTS.sidebarRadius;
+        syncAppearanceControls();
+        applyAppearance();
+        saveConfigSnapshot(true);
+      });
+    }
+    const btnResetGlass = document.getElementById('agy-btn-reset-glass');
+    if (btnResetGlass) {
+      btnResetGlass.addEventListener('click', () => {
+        Object.assign(state.config, {
+          glassColor: APPEARANCE_DEFAULTS.glassColor,
+          glassOpacity: APPEARANCE_DEFAULTS.glassOpacity,
+          glassBlur: APPEARANCE_DEFAULTS.glassBlur,
+          thoughtMode: APPEARANCE_DEFAULTS.thoughtMode,
+          leftBarGlass: APPEARANCE_DEFAULTS.leftBarGlass,
+          titleBarGlass: APPEARANCE_DEFAULTS.titleBarGlass,
+        });
+        syncAppearanceControls();
+        applyAppearance();
+        saveConfigSnapshot(true);
+      });
+    }
+
+    syncAppearanceControls();
 
     // 全局快捷键 Alt+W 唤醒
     window.addEventListener('keydown', (e) => {
@@ -2288,15 +2511,8 @@
           data.config.saturation = data.config.saturate;
         }
         Object.assign(state.config, data.config);
-        const satSlider = document.getElementById('agy-slider-saturation');
-        const satBadge = document.getElementById('agy-badge-saturation');
-        if (satSlider && state.config.saturation !== undefined) {
-          satSlider.value = String(state.config.saturation);
-          updateSliderFill(satSlider);
-        }
-        if (satBadge && state.config.saturation !== undefined) {
-          satBadge.textContent = state.config.saturation + ' %';
-        }
+        syncAppearanceControls();
+        applyAppearance();
         applyFilters();
       }
       renderCards();
@@ -2633,6 +2849,15 @@
           gap: 4px !important;
           align-items: center !important;
           line-height: 18px !important;
+          --metric-danger: #f87171 !important;
+          --metric-warn: #fbbf24 !important;
+        }
+        .wm-cap-slot.tone-danger,
+        .wm-cap-slot.tone-danger .wm-slot-text {
+          color: #f87171 !important;
+        }
+        .wm-ring-fill.tone-danger {
+          stroke: #f87171 !important;
         }
         .wm-multi-btn,
         .wm-capsule-btn {
@@ -2717,6 +2942,7 @@
       return;
     }
     injectStyles();
+    applyAppearance();
     mountDOM();
     watchUsageCapsule();
     fetchInventory();
