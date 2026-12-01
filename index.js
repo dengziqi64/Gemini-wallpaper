@@ -78,7 +78,7 @@
       style.id = 'agy-we-style';
       document.head.appendChild(style);
     }
-    style.setAttribute('data-gw-build', 'v4-glass-vars');
+    style.setAttribute('data-gw-build', 'v6-scroll-diff');
 
     style.textContent = `
 
@@ -110,7 +110,9 @@
         --we-sidebar-radius: 0px;
         --we-ai-bg: rgba(10, 16, 26, 0.56);
         --we-ai-filter: none;
-        --we-ai-border: rgba(103, 220, 231, 0.12);
+        --we-ai-border: rgba(103, 220, 231, 0.14);
+        --we-user-bubble-bg: rgba(14, 28, 44, 0.78);
+        --we-user-bubble-border: rgba(103, 220, 231, 0.24);
         --we-pill-bg: rgba(10, 18, 32, 0.52);
         --we-pill-border: rgba(103, 220, 231, 0.22);
         --we-code-border: rgba(103, 220, 231, 0.24);
@@ -480,13 +482,90 @@
         display: none !important;
       }
 
-      /* === 6. 会话气泡、AI 回复轻量高可读底板与主聊天滚动羽化 === */
-      [class*="bubble"], [class*="message"], [data-message-container] {
-        background-color: rgba(13, 21, 36, 0.78) !important;
+      /* === 6. 会话气泡层次、AI 回复轻量高可读底板、双向滚动羽化与回到底部按钮 === */
+      [data-testid="user-message"],
+      .agy-user-bubble-frame {
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .agy-user-bubble-frame {
+        padding: 0 !important;
+      }
+
+      /* 右侧用户提问气泡：略偏冷青的深海底色 + 右侧细微冰青内边线，与 AI 回复区拉开层次 */
+      body[data-agy-theme] [data-testid="user-message-bubble"],
+      body[data-agy-theme] .agy-user-bubble,
+      [data-testid="user-message-bubble"],
+      .agy-user-bubble {
+        background: var(--we-user-bubble-bg, rgba(14, 28, 44, 0.78)) !important;
+        background-color: var(--we-user-bubble-bg, rgba(14, 28, 44, 0.78)) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid var(--we-user-bubble-border, rgba(103, 220, 231, 0.24)) !important;
         border-radius: 14px !important;
+        padding: 9px 11px 11px 13px !important;
+        box-shadow: inset -2px 0 0 rgba(103, 220, 231, 0.48), 0 4px 14px rgba(0, 0, 0, 0.24) !important;
+      }
+
+      /* 长提问气泡内部滚动容器：预留右侧/底部呼吸边距防遮字与贴边，并定制 4px 细滚动条 */
+      [data-testid="user-message-bubble"] [data-testid="user-message-content"],
+      .agy-user-bubble [data-testid="user-message-content"],
+      [data-testid="user-message-bubble"] > div[class*="overflow-y-auto"] {
+        padding-right: 6px !important;
+        padding-bottom: 6px !important;
+      }
+      [data-testid="user-message-bubble"] [data-testid="user-message-content"]::-webkit-scrollbar,
+      .agy-user-bubble [data-testid="user-message-content"]::-webkit-scrollbar,
+      [data-testid="user-message-bubble"] ::-webkit-scrollbar {
+        width: 4px !important;
+        height: 4px !important;
+      }
+      [data-testid="user-message-bubble"] [data-testid="user-message-content"]::-webkit-scrollbar-track,
+      .agy-user-bubble [data-testid="user-message-content"]::-webkit-scrollbar-track,
+      [data-testid="user-message-bubble"] ::-webkit-scrollbar-track {
+        background: transparent !important;
+      }
+      [data-testid="user-message-bubble"] [data-testid="user-message-content"]::-webkit-scrollbar-thumb,
+      .agy-user-bubble [data-testid="user-message-content"]::-webkit-scrollbar-thumb,
+      [data-testid="user-message-bubble"] ::-webkit-scrollbar-thumb {
+        background: rgba(103, 220, 231, 0.28) !important;
+        border-radius: 9999px !important;
+      }
+      [data-testid="user-message-bubble"] [data-testid="user-message-content"]::-webkit-scrollbar-thumb:hover,
+      .agy-user-bubble [data-testid="user-message-content"]::-webkit-scrollbar-thumb:hover,
+      [data-testid="user-message-bubble"] ::-webkit-scrollbar-thumb:hover {
+        background: rgba(103, 220, 231, 0.55) !important;
+      }
+
+      /* 文件变更统计栏与变更胶囊内的 +N / -N 行数提亮（柔和亮绿 #4ade80 / 珊瑚红 #f87171） */
+      [role="img"][aria-label*="lines added"] .text-green-500,
+      [role="img"][aria-label*="lines added"] .text-emerald-500,
+      [data-testid*="diff-stats"] .text-green-500,
+      [data-testid*="diff-stats"] .text-emerald-500,
+      [data-main-content-body] .font-mono .text-green-500,
+      [data-main-content-body] .font-mono .text-emerald-500,
+      [data-testid="agent-response"] .text-green-500,
+      [data-testid="agent-response"] .text-emerald-500 {
+        color: #4ade80 !important;
+      }
+      [role="img"][aria-label*="lines removed"] .text-red-500,
+      [role="img"][aria-label*="lines removed"] .text-rose-500,
+      [data-testid*="diff-stats"] .text-red-500,
+      [data-testid*="diff-stats"] .text-rose-500,
+      [data-main-content-body] .font-mono .text-red-500,
+      [data-main-content-body] .font-mono .text-rose-500,
+      [data-testid="agent-response"] .text-red-500,
+      [data-testid="agent-response"] .text-rose-500 {
+        color: #f87171 !important;
+      }
+
+      /* 对话正文与侧栏中次要文字对比度抬升（如「工作耗时 / 24m ago / Thought for」） */
+      [data-main-content-body],
+      [data-testid="agent-response"] {
+        --muted-foreground: rgba(203, 213, 225, 0.82);
+        --secondary-foreground: rgba(226, 232, 240, 0.92);
       }
 
       /* AI 回复主容器：由 --we-ai-bg / --we-ai-filter / --we-ai-border 驱动 */
@@ -494,9 +573,14 @@
         background-color: var(--we-ai-bg, rgba(10, 16, 26, 0.56)) !important;
         backdrop-filter: var(--we-ai-filter, none) !important;
         -webkit-backdrop-filter: var(--we-ai-filter, none) !important;
-        border: 1px solid var(--we-ai-border, rgba(103, 220, 231, 0.12)) !important;
+        border: 1px solid var(--we-ai-border, rgba(103, 220, 231, 0.14)) !important;
         border-radius: 14px !important;
         padding: 12px 14px !important;
+        box-sizing: border-box !important;
+      }
+      [data-testid="agent-response"] .text-muted-foreground,
+      [data-testid="agent-response"] [data-testid="thinking-collapsible-trigger"] {
+        color: rgba(203, 213, 225, 0.84) !important;
       }
       [data-testid="agent-response"] [data-testid="agent-response"] {
         background-color: transparent !important;
@@ -552,10 +636,32 @@
         border: 1px solid var(--we-topbar-border, rgba(103, 220, 231, 0.14)) !important;
       }
 
-      /* 主聊天滚动容器顶部羽化遮罩，消除向上滚动时顶栏边缘硬裁切 */
+      /* 主聊天滚动容器上下双向羽化遮罩，消除顶部顶栏与底部输入框边缘硬裁切 */
       [data-main-content-body] [data-testid="autoscroll-viewport"] {
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 100%) !important;
-        mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 100%) !important;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%) !important;
+        mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%) !important;
+      }
+
+      /* 聊天区悬浮“回到底部 (↓)”按钮：深海半透明圆形底板 + 细冷色边框 + 悬停冰青微光 */
+      [data-autoscroll-overlay-host] .agy-scroll-bottom,
+      body[data-agy-theme] .agy-scroll-bottom,
+      .agy-scroll-bottom {
+        background-color: rgba(12, 20, 34, 0.86) !important;
+        background-image: none !important;
+        border: 1px solid rgba(103, 220, 231, 0.28) !important;
+        color: #f8fafc !important;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 10px rgba(103, 220, 231, 0.14) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+      }
+      [data-autoscroll-overlay-host] .agy-scroll-bottom:hover,
+      body[data-agy-theme] .agy-scroll-bottom:hover,
+      .agy-scroll-bottom:hover {
+        background-color: rgba(18, 32, 54, 0.94) !important;
+        background-image: none !important;
+        border-color: rgba(103, 220, 231, 0.62) !important;
+        color: #ffffff !important;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52), 0 0 16px rgba(103, 220, 231, 0.36) !important;
       }
 
       /* === 7. 【核心防穿透】弹窗、模态对话框、设置页与浮层：高遮蔽防穿透液态毛玻璃体系 === */
@@ -2183,17 +2289,22 @@
     const pillR = isDefaultTint ? 10 : Math.round(r * 0.9);
     const pillG = isDefaultTint ? 18 : Math.round(g * 0.95);
     const pillB = isDefaultTint ? 32 : b;
+    const userR = isDefaultTint ? 14 : Math.min(255, Math.round(r * 1.15));
+    const userG = isDefaultTint ? 28 : Math.min(255, Math.round(g * 1.35));
+    const userB = isDefaultTint ? 44 : Math.min(255, Math.round(b * 1.35));
 
     const opRatio = glassOpacity / 100;
     const topbarAlpha = +Math.min(0.96, opRatio * 0.9538).toFixed(3);
     const sidebarAlpha = +Math.min(0.96, opRatio * 1.0462).toFixed(3);
-    const aiAlpha = +Math.min(0.94, opRatio * 0.8615).toFixed(3);
+    const aiAlpha = +Math.min(0.94, Math.max(opRatio > 0 ? 0.36 : 0, opRatio * 0.8615)).toFixed(3);
+    const userAlpha = +Math.min(0.95, Math.max(opRatio > 0 ? 0.52 : 0, opRatio * 1.2)).toFixed(3);
     const pillAlpha = +Math.min(0.92, opRatio * 0.8).toFixed(3);
 
     const bdRatio = borderOpacity / 100;
     const edgeBorderAlpha = +Math.min(0.9, bdRatio * 0.4).toFixed(3);
-    const aiBorderAlpha = +Math.min(0.9, bdRatio * 0.3429).toFixed(3);
+    const aiBorderAlpha = +Math.min(0.9, Math.max(bdRatio > 0 ? 0.1 : 0, bdRatio * 0.4)).toFixed(3);
     const pillBorderAlpha = +Math.min(0.95, bdRatio * 0.6286).toFixed(3);
+    const userBorderAlpha = +Math.min(0.95, Math.max(bdRatio > 0 ? 0.16 : 0, bdRatio * 0.6857)).toFixed(3);
     const codeBorderAlpha = +Math.min(0.95, bdRatio * 0.6857).toFixed(3);
 
     const glassFilter = glassBlur > 0 ? `blur(${glassBlur}px) saturate(130%)` : 'none';
@@ -2228,6 +2339,8 @@
     root.style.setProperty('--we-ai-bg', aiBg);
     root.style.setProperty('--we-ai-filter', aiFilter);
     root.style.setProperty('--we-ai-border', aiBorder);
+    root.style.setProperty('--we-user-bubble-bg', `rgba(${userR}, ${userG}, ${userB}, ${userAlpha})`);
+    root.style.setProperty('--we-user-bubble-border', `rgba(103, 220, 231, ${userBorderAlpha})`);
     root.style.setProperty('--we-pill-bg', `rgba(${pillR}, ${pillG}, ${pillB}, ${pillAlpha})`);
     root.style.setProperty('--we-pill-border', `rgba(103, 220, 231, ${pillBorderAlpha})`);
     root.style.setProperty('--we-code-border', `rgba(103, 220, 231, ${codeBorderAlpha})`);
@@ -2511,6 +2624,13 @@
           data.config.saturation = data.config.saturate;
         }
         Object.assign(state.config, data.config);
+        try {
+          localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify({
+            ...state.config,
+            saturate: state.config.saturation,
+            glassAlpha: state.config.glassOpacity,
+          }));
+        } catch (_) {}
         syncAppearanceControls();
         applyAppearance();
         applyFilters();
