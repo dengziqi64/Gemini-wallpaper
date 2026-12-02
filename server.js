@@ -58,6 +58,7 @@ let userConfig = {
   muted: true,
   blur: 0,
   scrimOpacity: 0,
+  autoDimBright: true,
   autoPauseOnBlur: true,
   autoRotate: false,
   autoRotateInterval: 15,
@@ -443,6 +444,13 @@ const server = http.createServer((req, res) => {
           userConfig.glassAlpha = patch.glassOpacity;
         } else if (patch.glassAlpha !== undefined && patch.glassOpacity === undefined) {
           userConfig.glassOpacity = patch.glassAlpha;
+        }
+        if (patch.scrimOpacity !== undefined) {
+          const scrimNum = Number(patch.scrimOpacity);
+          userConfig.scrimOpacity = Number.isFinite(scrimNum) ? Math.max(0, Math.min(75, scrimNum)) : 0;
+        }
+        if (patch.autoDimBright !== undefined) {
+          userConfig.autoDimBright = patch.autoDimBright !== false;
         }
         userConfig.updatedAt = Number.isFinite(incomingTs) && incomingTs > 0 ? incomingTs : Date.now();
         saveConfig();

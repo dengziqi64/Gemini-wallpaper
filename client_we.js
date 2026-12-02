@@ -26,6 +26,8 @@
     leftBarGlass: true,
     titleBarGlass: true,
     sidebarRadius: '0px',
+    autoDimBright: true,
+    scrimOpacity: 0,
   };
   const PLAYBACK_DEFAULTS = {
     autoPauseOnBlur: true,
@@ -60,6 +62,13 @@
     }
     if (out.updatedAt !== undefined) {
       out.updatedAt = Number(out.updatedAt) || 0;
+    }
+    if (out.scrimOpacity !== undefined) {
+      const sNum = Number(out.scrimOpacity);
+      out.scrimOpacity = Number.isFinite(sNum) ? Math.max(0, Math.min(75, sNum)) : APPEARANCE_DEFAULTS.scrimOpacity;
+    }
+    if (out.autoDimBright !== undefined) {
+      out.autoDimBright = out.autoDimBright !== false;
     }
     return out;
   }
@@ -96,6 +105,8 @@
     modalOpen: false,
     filterType: 'all',
     searchKeyword: '',
+    measuredLuminance: null,
+    lightBoost: 0,
   };
   const initialLocalCfg = readLocalCachedConfig();
   if (initialLocalCfg) {
@@ -138,15 +149,24 @@
         --we-topbar-border: rgba(103, 220, 231, 0.14);
         --we-sidebar-top-bg: rgba(8, 14, 26, 0.62);
         --we-sidebar-bg: rgba(11, 18, 32, 0.68);
+        --we-glass-bg: rgba(11, 18, 32, 0.68);
         --we-sidebar-filter: blur(14px) saturate(130%);
         --we-sidebar-border: rgba(103, 220, 231, 0.14);
         --we-sidebar-radius: 0px;
+        --we-sidebar-muted: rgba(186, 200, 218, 0.80);
+        --we-sidebar-text-shadow: none;
+        --we-scrim-top: 0.62;
+        --we-scrim-mid: 0.14;
+        --we-scrim-bot: 0.42;
         --we-ai-bg: rgba(10, 16, 26, 0.56);
         --we-ai-filter: none;
         --we-ai-border: rgba(103, 220, 231, 0.14);
+        --we-ai-muted: rgba(203, 213, 225, 0.84);
         --we-user-bubble-bg: rgba(14, 28, 44, 0.78);
         --we-user-bubble-border: rgba(103, 220, 231, 0.24);
         --we-pill-bg: rgba(10, 18, 32, 0.52);
+        --we-capsule-bg: rgba(10, 18, 32, 0.52);
+        --we-capsule-filter: none;
         --we-pill-border: rgba(103, 220, 231, 0.22);
         --we-code-border: rgba(103, 220, 231, 0.24);
         --we-settings-bg: rgba(9, 14, 26, 0.94);
@@ -166,6 +186,8 @@
       /* === 2. 左侧栏单层深海藏青液态毛玻璃 (顶部 40px 与第二行顶栏无缝一体，内部嵌套容器透明去重) === */
       [role="navigation"][aria-label="Sidebar"],
       aside:not([data-testid="feed-details"]) {
+        --muted-foreground: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80));
+        --secondary-foreground: rgba(241, 245, 249, 0.94);
         background-color: transparent !important;
         background-image:
           linear-gradient(
@@ -212,6 +234,21 @@
       aside:not([data-testid="feed-details"]) div[class*="overflow-y-auto"] {
         padding-bottom: 24px !important;
       }
+      [role="navigation"][aria-label="Sidebar"] .text-muted-foreground,
+      [role="navigation"][aria-label="Sidebar"] [class*="text-muted"],
+      [role="navigation"][aria-label="Sidebar"] time,
+      aside:not([data-testid="feed-details"]) .text-muted-foreground,
+      aside:not([data-testid="feed-details"]) [class*="text-muted"],
+      aside:not([data-testid="feed-details"]) time {
+        color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80)) !important;
+        text-shadow: var(--we-sidebar-text-shadow, none) !important;
+      }
+      [role="navigation"][aria-label="Sidebar"] a,
+      [role="navigation"][aria-label="Sidebar"] button,
+      aside:not([data-testid="feed-details"]) a,
+      aside:not([data-testid="feed-details"]) button {
+        text-shadow: var(--we-sidebar-text-shadow, none);
+      }
 
       /* === 3. 壁纸舞台背景容器与“上深下透”定向控光遮罩 === */
       #agy-we-bg-container {
@@ -253,10 +290,11 @@
         pointer-events: none !important;
         background: linear-gradient(
           to bottom,
-          rgba(6, 12, 22, 0.62) 0%,
-          rgba(6, 12, 22, 0.14) 38%,
-          rgba(6, 12, 22, 0.42) 100%
+          rgba(6, 12, 22, var(--we-scrim-top, 0.62)) 0%,
+          rgba(6, 12, 22, var(--we-scrim-mid, 0.14)) 38%,
+          rgba(6, 12, 22, var(--we-scrim-bot, 0.42)) 100%
         ) !important;
+        transition: background 0.28s ease !important;
       }
 
       #root, .agy-shell {
@@ -458,7 +496,9 @@
       #ag-usage-monitor-capsule[data-dock="flow"],
       #ag-usage-monitor-capsule[data-dock="fixed"],
       #ag-usage-monitor-capsule[data-dock="ide-titlebar"] {
-        background: var(--we-pill-bg, rgba(10, 18, 32, 0.52)) !important;
+        background: var(--we-capsule-bg, var(--we-pill-bg, rgba(10, 18, 32, 0.52))) !important;
+        backdrop-filter: var(--we-capsule-filter, none) !important;
+        -webkit-backdrop-filter: var(--we-capsule-filter, none) !important;
         border: 1px solid var(--we-pill-border, rgba(103, 220, 231, 0.22)) !important;
         border-radius: 9999px !important;
         padding: 2px 10px !important;
@@ -618,7 +658,7 @@
       }
       [data-testid="agent-response"] .text-muted-foreground,
       [data-testid="agent-response"] [data-testid="thinking-collapsible-trigger"] {
-        color: rgba(203, 213, 225, 0.84) !important;
+        color: var(--we-ai-muted, rgba(203, 213, 225, 0.84)) !important;
       }
       [data-testid="agent-response"] [data-testid="agent-response"] {
         background-color: transparent !important;
@@ -2053,6 +2093,7 @@
       const videoA = document.createElement('video');
       videoA.id = 'agy-we-video-a';
       videoA.className = 'agy-we-layer';
+      videoA.crossOrigin = 'anonymous';
       videoA.loop = true;
       videoA.playsInline = true;
       videoA.muted = true;
@@ -2061,6 +2102,7 @@
       const videoB = document.createElement('video');
       videoB.id = 'agy-we-video-b';
       videoB.className = 'agy-we-layer';
+      videoB.crossOrigin = 'anonymous';
       videoB.loop = true;
       videoB.playsInline = true;
       videoB.muted = true;
@@ -2074,6 +2116,7 @@
       const imageLayer = document.createElement('img');
       imageLayer.id = 'agy-we-image';
       imageLayer.className = 'agy-we-layer active';
+      imageLayer.crossOrigin = 'anonymous';
       imageLayer.src = `${SERVER_URL}/media/preview/3225111901`;
       bgContainer.appendChild(imageLayer);
 
@@ -2246,6 +2289,11 @@
                     </select>
                     <button class="agy-icon-btn" id="agy-btn-reset-radius" title="重置圆角">↺</button>
                   </div>
+                  <div class="agy-slider-row">
+                    <span class="agy-slider-label">壁纸压暗遮罩</span>
+                    <input type="range" class="agy-cyan-slider" id="agy-slider-scrim" min="0" max="75" value="0" />
+                    <span class="agy-value-badge" id="agy-badge-scrim">0 %</span>
+                  </div>
                 </div>
 
                 <!-- 玻璃 UI 分组卡片 -->
@@ -2310,6 +2358,16 @@
                       <div class="agy-track-hint">双层顶栏跟随玻璃配方（玻璃颜色 / 透明度 / 雾化 / 边框）</div>
                     </div>
                     <div class="agy-toggle active" id="agy-toggle-title-bar">
+                      <div class="agy-toggle-thumb"></div>
+                    </div>
+                  </div>
+
+                  <div class="agy-track-row">
+                    <div>
+                      <div class="agy-track-title">亮色壁纸自动压暗</div>
+                      <div class="agy-track-hint" id="agy-auto-dim-hint">壁纸亮度检测中，暗色壁纸保持原透度</div>
+                    </div>
+                    <div class="agy-toggle active" id="agy-toggle-auto-dim">
                       <div class="agy-toggle-thumb"></div>
                     </div>
                   </div>
@@ -2735,6 +2793,142 @@
     }, validMins * 60 * 1000);
   }
 
+  // 4.5 壁纸感知亮度采样与智能控光
+  const SAMPLE_W = 32;
+  const SAMPLE_H = 18;
+  let sampleCanvas = null;
+  let sampleCtx = null;
+  let lastSampleTimestamp = 0;
+  let lastSampleWallpaperId = null;
+  let sampleRescheduleTimer = null;
+
+  function computeLightBoost(luma) {
+    if (luma === null || !Number.isFinite(luma) || luma <= 95) return 0;
+    if (luma >= 210) return 1;
+    return +((luma - 95) / (210 - 95)).toFixed(3);
+  }
+
+  function sampleMediaLuminance(mediaEl) {
+    if (!mediaEl) return null;
+    try {
+      const tag = String(mediaEl.tagName || '').toUpperCase();
+      if (tag === 'VIDEO') {
+        if (mediaEl.readyState < 2 || !mediaEl.videoWidth || !mediaEl.videoHeight) return null;
+      } else if (tag === 'IMG') {
+        if (!mediaEl.complete || !mediaEl.naturalWidth || !mediaEl.naturalHeight) return null;
+      } else {
+        return null;
+      }
+
+      if (!sampleCanvas) {
+        sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = SAMPLE_W;
+        sampleCanvas.height = SAMPLE_H;
+        sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      if (!sampleCtx) return null;
+
+      sampleCtx.clearRect(0, 0, SAMPLE_W, SAMPLE_H);
+      sampleCtx.drawImage(mediaEl, 0, 0, SAMPLE_W, SAMPLE_H);
+      const data = sampleCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
+      if (!data || data.length === 0) return null;
+
+      let sum = 0;
+      const pixels = SAMPLE_W * SAMPLE_H;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      }
+      return +(sum / pixels).toFixed(1);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function updateAutoDimHint() {
+    const hintEl = document.getElementById('agy-auto-dim-hint');
+    if (!hintEl) return;
+    const autoDim = state.config.autoDimBright !== false;
+    const luma = state.measuredLuminance;
+    if (!autoDim) {
+      hintEl.textContent = luma !== null
+        ? `已关闭自动压暗（当前亮度 L=${Math.round(luma)}）`
+        : '已关闭自动压暗，按当前手动透明度渲染';
+      return;
+    }
+    if (luma === null) {
+      hintEl.textContent = '壁纸亮度检测中，暗色壁纸保持原透度';
+    } else if (state.lightBoost > 0) {
+      hintEl.textContent = `当前壁纸偏亮（L=${Math.round(luma)}），已自动补强对比度`;
+    } else {
+      hintEl.textContent = `当前壁纸偏暗（L=${Math.round(luma)}），保持原透度`;
+    }
+  }
+
+  function updateMeasuredLuminance(luma) {
+    state.measuredLuminance = (luma !== null && Number.isFinite(luma)) ? luma : null;
+    state.lightBoost = computeLightBoost(state.measuredLuminance);
+    applyAppearance();
+    updateAutoDimHint();
+  }
+
+  function sampleActiveWallpaperLuminance(preferredEl, wallpaperId) {
+    const targetId = wallpaperId !== undefined ? String(wallpaperId) : String(state.currentPlayingId || state.config.activeId || '');
+    const luma = sampleMediaLuminance(preferredEl);
+    if (luma !== null) {
+      lastSampleTimestamp = Date.now();
+      lastSampleWallpaperId = targetId;
+      updateMeasuredLuminance(luma);
+      return;
+    }
+
+    // 若视频/iframe 不可直接像素采样，安全降级采样当前壁纸高清帧/预览图
+    const activeWp = (state.wallpapers || []).find(w => String(w.id) === targetId);
+    const fallbackSrc = activeWp
+      ? `${SERVER_URL}${activeWp.hasScenePkg ? `/media/frame/${activeWp.id}` : activeWp.previewUrl}`
+      : (targetId ? `${SERVER_URL}/media/preview/${targetId}` : '');
+    if (!fallbackSrc) {
+      updateMeasuredLuminance(null);
+      return;
+    }
+
+    try {
+      const probe = new Image();
+      probe.crossOrigin = 'anonymous';
+      probe.onload = () => {
+        if (String(state.currentPlayingId || state.config.activeId || '') !== targetId) return;
+        const imgLuma = sampleMediaLuminance(probe);
+        if (imgLuma !== null) {
+          lastSampleTimestamp = Date.now();
+          lastSampleWallpaperId = targetId;
+          updateMeasuredLuminance(imgLuma);
+        }
+      };
+      probe.onerror = () => {};
+      probe.src = fallbackSrc;
+    } catch (_) {}
+  }
+
+  function scheduleLuminanceSample(preferredEl, genSnapshot, wallpaperId) {
+    sampleActiveWallpaperLuminance(preferredEl, wallpaperId);
+    if (sampleRescheduleTimer) {
+      clearTimeout(sampleRescheduleTimer);
+      sampleRescheduleTimer = null;
+    }
+    sampleRescheduleTimer = setTimeout(() => {
+      sampleRescheduleTimer = null;
+      if (genSnapshot !== undefined && genSnapshot !== switchGeneration) return;
+      const vidA = document.getElementById('agy-we-video-a');
+      const vidB = document.getElementById('agy-we-video-b');
+      const imgLayer = document.getElementById('agy-we-image');
+      const activeEl = (vidA && vidA.classList.contains('active'))
+        ? vidA
+        : ((vidB && vidB.classList.contains('active'))
+          ? vidB
+          : ((imgLayer && imgLayer.classList.contains('active')) ? imgLayer : preferredEl));
+      sampleActiveWallpaperLuminance(activeEl, wallpaperId);
+    }, 800);
+  }
+
   function applyAppearance() {
     const root = document.documentElement;
     if (!root) return;
@@ -2753,33 +2947,53 @@
     const leftBarGlass = state.config.leftBarGlass !== false;
     const titleBarGlass = state.config.titleBarGlass !== false;
     const sidebarRadius = state.config.sidebarRadius || APPEARANCE_DEFAULTS.sidebarRadius;
+    const autoDimBright = state.config.autoDimBright !== false;
+    const scrimPct = Number.isFinite(Number(state.config.scrimOpacity))
+      ? Math.max(0, Math.min(75, Number(state.config.scrimOpacity)))
+      : APPEARANCE_DEFAULTS.scrimOpacity;
+
+    const rawBoost = Number.isFinite(state.lightBoost) ? Math.max(0, Math.min(1, state.lightBoost)) : 0;
+    const effectiveBoost = autoDimBright ? rawBoost : 0;
 
     const { r, g, b } = hexToRgb(glassColor);
     const isDefaultTint = String(glassColor).toLowerCase() === '#0b1220';
-    const topR = isDefaultTint ? 8 : Math.round(r * 0.85);
-    const topG = isDefaultTint ? 14 : Math.round(g * 0.85);
-    const topB = isDefaultTint ? 26 : Math.round(b * 0.88);
-    const aiR = isDefaultTint ? 10 : r;
-    const aiG = isDefaultTint ? 16 : g;
-    const aiB = isDefaultTint ? 26 : b;
-    const pillR = isDefaultTint ? 10 : Math.round(r * 0.9);
-    const pillG = isDefaultTint ? 18 : Math.round(g * 0.95);
-    const pillB = isDefaultTint ? 32 : b;
-    const userR = isDefaultTint ? 14 : Math.min(255, Math.round(r * 1.15));
-    const userG = isDefaultTint ? 28 : Math.min(255, Math.round(g * 1.35));
-    const userB = isDefaultTint ? 44 : Math.min(255, Math.round(b * 1.35));
+    const isBrightTint = (0.2126 * r + 0.7152 * g + 0.0722 * b) > 125;
+
+    // 亮色壁纸保护时，若用户选中浅色玻璃色系，向深海藏青收敛以确保白字清晰可读
+    const safeR = (effectiveBoost > 0 && isBrightTint) ? Math.round(r * (1 - effectiveBoost * 0.85) + 10 * effectiveBoost * 0.85) : r;
+    const safeG = (effectiveBoost > 0 && isBrightTint) ? Math.round(g * (1 - effectiveBoost * 0.85) + 16 * effectiveBoost * 0.85) : g;
+    const safeB = (effectiveBoost > 0 && isBrightTint) ? Math.round(b * (1 - effectiveBoost * 0.85) + 28 * effectiveBoost * 0.85) : b;
+
+    const topR = isDefaultTint ? 8 : Math.round(safeR * 0.85);
+    const topG = isDefaultTint ? 14 : Math.round(safeG * 0.85);
+    const topB = isDefaultTint ? 26 : Math.round(safeB * 0.88);
+    const aiR = isDefaultTint ? 10 : safeR;
+    const aiG = isDefaultTint ? 16 : safeG;
+    const aiB = isDefaultTint ? 26 : safeB;
+    const pillR = isDefaultTint ? 10 : Math.round(safeR * 0.9);
+    const pillG = isDefaultTint ? 18 : Math.round(safeG * 0.95);
+    const pillB = isDefaultTint ? 32 : safeB;
+    const userR = isDefaultTint ? 14 : Math.min(255, Math.round(safeR * 1.15));
+    const userG = isDefaultTint ? 28 : Math.min(255, Math.round(safeG * 1.35));
+    const userB = isDefaultTint ? 44 : Math.min(255, Math.round(safeB * 1.35));
 
     const opRatio = glassOpacity / 100;
-    const topbarAlpha = +Math.min(0.96, opRatio * 0.9538).toFixed(3);
-    const sidebarAlpha = +Math.min(0.96, opRatio * 1.0462).toFixed(3);
-    const aiAlpha = +Math.min(0.94, Math.max(opRatio > 0 ? 0.36 : 0, opRatio * 0.8615)).toFixed(3);
+    const glassFloor = effectiveBoost > 0 ? +(0.58 + effectiveBoost * 0.12).toFixed(3) : 0;
+    const aiFloor = effectiveBoost > 0 ? +(0.68 + effectiveBoost * 0.10).toFixed(3) : 0;
+
+    const topbarAlpha = +Math.max(glassFloor, Math.min(0.96, opRatio * 0.9538)).toFixed(3);
+    const sidebarAlpha = +Math.max(glassFloor, Math.min(0.96, opRatio * 1.0462)).toFixed(3);
+    const aiAlpha = +Math.max(aiFloor, Math.min(0.94, Math.max(opRatio > 0 ? 0.36 : 0, opRatio * 0.8615))).toFixed(3);
     const userAlpha = +Math.min(0.95, Math.max(opRatio > 0 ? 0.52 : 0, opRatio * 1.2)).toFixed(3);
     const pillAlpha = +Math.min(0.92, opRatio * 0.8).toFixed(3);
+    const capsuleAlpha = effectiveBoost > 0
+      ? +Math.max(pillAlpha, 0.62 + effectiveBoost * 0.12).toFixed(3)
+      : pillAlpha;
 
     const bdRatio = borderOpacity / 100;
-    const edgeBorderAlpha = +Math.min(0.9, bdRatio * 0.4).toFixed(3);
-    const aiBorderAlpha = +Math.min(0.9, Math.max(bdRatio > 0 ? 0.1 : 0, bdRatio * 0.4)).toFixed(3);
-    const pillBorderAlpha = +Math.min(0.95, bdRatio * 0.6286).toFixed(3);
+    const edgeBorderAlpha = +Math.max(effectiveBoost > 0 ? 0.18 : 0, Math.min(0.9, bdRatio * 0.4)).toFixed(3);
+    const aiBorderAlpha = +Math.max(effectiveBoost > 0 ? 0.18 : 0, Math.min(0.9, Math.max(bdRatio > 0 ? 0.1 : 0, bdRatio * 0.4))).toFixed(3);
+    const pillBorderAlpha = +Math.max(effectiveBoost > 0 ? 0.28 : 0, Math.min(0.95, bdRatio * 0.6286)).toFixed(3);
     const userBorderAlpha = +Math.min(0.95, Math.max(bdRatio > 0 ? 0.16 : 0, bdRatio * 0.6857)).toFixed(3);
     const codeBorderAlpha = +Math.min(0.95, bdRatio * 0.6857).toFixed(3);
 
@@ -2789,7 +3003,7 @@
     const topbarFilter = titleBarGlass ? glassFilter : 'none';
     const topbarBorder = titleBarGlass ? `rgba(103, 220, 231, ${edgeBorderAlpha})` : 'rgba(255, 255, 255, 0.08)';
 
-    const sidebarBg = leftBarGlass ? `rgba(${r}, ${g}, ${b}, ${sidebarAlpha})` : 'rgba(13, 19, 31, 0.92)';
+    const sidebarBg = leftBarGlass ? `rgba(${safeR}, ${safeG}, ${safeB}, ${sidebarAlpha})` : 'rgba(13, 19, 31, 0.92)';
     const sidebarFilter = leftBarGlass ? glassFilter : 'none';
     const sidebarBorder = leftBarGlass ? `rgba(103, 220, 231, ${edgeBorderAlpha})` : 'rgba(255, 255, 255, 0.08)';
 
@@ -2803,6 +3017,26 @@
       aiFilter = 'none';
       aiBorder = 'rgba(255, 255, 255, 0.08)';
     }
+
+    // 全局控光遮罩：基础定向遮罩 + 手动压暗 + 亮色壁纸自适应压暗 (lightBoost * 0.42)
+    const extraScrim = Math.min(0.86, (scrimPct / 100) + effectiveBoost * 0.42);
+    const scrimTop = +(1 - (1 - 0.62) * (1 - extraScrim)).toFixed(3);
+    const scrimMid = +(1 - (1 - 0.14) * (1 - extraScrim)).toFixed(3);
+    const scrimBot = +(1 - (1 - 0.42) * (1 - extraScrim)).toFixed(3);
+
+    const sidebarMuted = effectiveBoost > 0
+      ? `rgba(235, 242, 252, ${+(0.84 + effectiveBoost * 0.10).toFixed(3)})`
+      : 'rgba(186, 200, 218, 0.80)';
+    const sidebarTextShadow = effectiveBoost > 0
+      ? `0 1px 2px rgba(0, 0, 0, ${+(0.35 + effectiveBoost * 0.25).toFixed(2)})`
+      : 'none';
+    const aiMuted = effectiveBoost > 0
+      ? `rgba(226, 232, 240, ${+(0.86 + effectiveBoost * 0.08).toFixed(3)})`
+      : 'rgba(203, 213, 225, 0.84)';
+    const capsuleBg = effectiveBoost > 0
+      ? `rgba(10, 16, 28, ${capsuleAlpha})`
+      : `rgba(${pillR}, ${pillG}, ${pillB}, ${pillAlpha})`;
+    const capsuleFilter = effectiveBoost > 0 ? 'blur(8px) saturate(125%)' : 'none';
 
     const settingsR = isDefaultTint ? 9 : Math.max(4, Math.round(r * 0.80));
     const settingsG = isDefaultTint ? 14 : Math.max(6, Math.round(g * 0.82));
@@ -2825,15 +3059,24 @@
     root.style.setProperty('--we-topbar-border', topbarBorder);
     root.style.setProperty('--we-sidebar-top-bg', topbarBg);
     root.style.setProperty('--we-sidebar-bg', sidebarBg);
+    root.style.setProperty('--we-glass-bg', sidebarBg);
     root.style.setProperty('--we-sidebar-filter', sidebarFilter);
     root.style.setProperty('--we-sidebar-border', sidebarBorder);
     root.style.setProperty('--we-sidebar-radius', sidebarRadius);
+    root.style.setProperty('--we-sidebar-muted', sidebarMuted);
+    root.style.setProperty('--we-sidebar-text-shadow', sidebarTextShadow);
+    root.style.setProperty('--we-scrim-top', String(scrimTop));
+    root.style.setProperty('--we-scrim-mid', String(scrimMid));
+    root.style.setProperty('--we-scrim-bot', String(scrimBot));
     root.style.setProperty('--we-ai-bg', aiBg);
     root.style.setProperty('--we-ai-filter', aiFilter);
     root.style.setProperty('--we-ai-border', aiBorder);
+    root.style.setProperty('--we-ai-muted', aiMuted);
     root.style.setProperty('--we-user-bubble-bg', `rgba(${userR}, ${userG}, ${userB}, ${userAlpha})`);
     root.style.setProperty('--we-user-bubble-border', `rgba(103, 220, 231, ${userBorderAlpha})`);
     root.style.setProperty('--we-pill-bg', `rgba(${pillR}, ${pillG}, ${pillB}, ${pillAlpha})`);
+    root.style.setProperty('--we-capsule-bg', capsuleBg);
+    root.style.setProperty('--we-capsule-filter', capsuleFilter);
     root.style.setProperty('--we-pill-border', `rgba(103, 220, 231, ${pillBorderAlpha})`);
     root.style.setProperty('--we-code-border', `rgba(103, 220, 231, ${codeBorderAlpha})`);
     root.style.setProperty('--we-settings-bg', `rgba(${settingsR}, ${settingsG}, ${settingsB}, ${settingsAlpha})`);
@@ -2859,6 +3102,7 @@
       { id: 'agy-slider-opacity', badge: 'agy-badge-opacity', unit: ' %', val: state.config.opacity ?? 0 },
       { id: 'agy-slider-darkness', badge: 'agy-badge-darkness', unit: ' %', val: state.config.darkness ?? PROPS_DEFAULTS.darkness },
       { id: 'agy-slider-border', badge: 'agy-badge-border', unit: ' %', val: state.config.borderOpacity ?? APPEARANCE_DEFAULTS.borderOpacity },
+      { id: 'agy-slider-scrim', badge: 'agy-badge-scrim', unit: ' %', val: state.config.scrimOpacity ?? APPEARANCE_DEFAULTS.scrimOpacity },
       { id: 'agy-slider-glass-opacity', badge: 'agy-badge-glass-opacity', unit: ' %', val: state.config.glassOpacity ?? APPEARANCE_DEFAULTS.glassOpacity },
       { id: 'agy-slider-glass-blur', badge: 'agy-badge-glass-blur', unit: ' px', val: state.config.glassBlur ?? APPEARANCE_DEFAULTS.glassBlur },
     ];
@@ -2897,6 +3141,10 @@
 
     const titleToggle = document.getElementById('agy-toggle-title-bar');
     if (titleToggle) titleToggle.classList.toggle('active', state.config.titleBarGlass !== false);
+
+    const autoDimToggle = document.getElementById('agy-toggle-auto-dim');
+    if (autoDimToggle) autoDimToggle.classList.toggle('active', state.config.autoDimBright !== false);
+    updateAutoDimHint();
 
     const trackToggle = document.getElementById('agy-track-toggle');
     if (trackToggle) trackToggle.classList.toggle('active', state.config.muted === false);
@@ -3069,6 +3317,7 @@
       { id: 'agy-slider-opacity', badge: 'agy-badge-opacity', unit: ' %', key: 'opacity', kind: 'filter' },
       { id: 'agy-slider-darkness', badge: 'agy-badge-darkness', unit: ' %', key: 'darkness', kind: 'filter' },
       { id: 'agy-slider-border', badge: 'agy-badge-border', unit: ' %', key: 'borderOpacity', kind: 'appearance' },
+      { id: 'agy-slider-scrim', badge: 'agy-badge-scrim', unit: ' %', key: 'scrimOpacity', kind: 'appearance' },
       { id: 'agy-slider-glass-opacity', badge: 'agy-badge-glass-opacity', unit: ' %', key: 'glassOpacity', kind: 'appearance' },
       { id: 'agy-slider-glass-blur', badge: 'agy-badge-glass-blur', unit: ' px', key: 'glassBlur', kind: 'appearance' },
     ];
@@ -3128,6 +3377,10 @@
         } else if (t.id === 'agy-toggle-title-bar') {
           state.config.titleBarGlass = isActive;
           applyAppearance();
+        } else if (t.id === 'agy-toggle-auto-dim') {
+          state.config.autoDimBright = isActive;
+          applyAppearance();
+          updateAutoDimHint();
         }
         saveConfigSnapshot(true);
       });
@@ -3215,6 +3468,7 @@
       btnResetDetails.addEventListener('click', () => {
         state.config.borderOpacity = APPEARANCE_DEFAULTS.borderOpacity;
         state.config.sidebarRadius = APPEARANCE_DEFAULTS.sidebarRadius;
+        state.config.scrimOpacity = APPEARANCE_DEFAULTS.scrimOpacity;
         syncAppearanceControls();
         applyAppearance();
         saveConfigSnapshot(true);
@@ -3230,6 +3484,7 @@
           thoughtMode: APPEARANCE_DEFAULTS.thoughtMode,
           leftBarGlass: APPEARANCE_DEFAULTS.leftBarGlass,
           titleBarGlass: APPEARANCE_DEFAULTS.titleBarGlass,
+          autoDimBright: APPEARANCE_DEFAULTS.autoDimBright,
         });
         syncAppearanceControls();
         applyAppearance();
@@ -3469,7 +3724,7 @@
       const curVideo = state.activeSlot === 'a' ? videoA : videoB;
       const nextVideo = state.activeSlot === 'a' ? videoB : videoA;
 
-      nextVideo.removeAttribute('crossorigin');
+      nextVideo.crossOrigin = 'anonymous';
       nextVideo.loop = true;
       nextVideo.playsInline = true;
       nextVideo.muted = state.config.muted;
@@ -3484,15 +3739,33 @@
         nextVideo.play().catch(() => {});
         state.activeSlot = nextSlot;
         fadeToLayer(nextVideo, [curVideo, iframe, imgLayer]);
+        scheduleLuminanceSample(nextVideo, thisGen, target.id);
       };
 
       nextVideo.oncanplay = startCrossfade;
-      nextVideo.onloadeddata = startCrossfade;
+      nextVideo.onloadeddata = () => {
+        startCrossfade();
+        if (thisGen === switchGeneration) {
+          scheduleLuminanceSample(nextVideo, thisGen, target.id);
+        }
+      };
+      nextVideo.onseeked = () => {
+        if (thisGen !== switchGeneration || !nextVideo.classList.contains('active')) return;
+        const now = Date.now();
+        if (lastSampleWallpaperId === String(target.id) && (now - lastSampleTimestamp) < 2000) return;
+        sampleActiveWallpaperLuminance(nextVideo, target.id);
+      };
       nextVideo.onplaying = startCrossfade;
       nextVideo.onerror = () => {
         if (thisGen !== switchGeneration || !imgLayer) return;
         const frameUrl = `${SERVER_URL}/media/frame/${target.id}`;
         const previewUrl = `${SERVER_URL}/media/preview/${target.id}`;
+        imgLayer.crossOrigin = 'anonymous';
+        imgLayer.onload = () => {
+          if (thisGen === switchGeneration) {
+            scheduleLuminanceSample(imgLayer, thisGen, target.id);
+          }
+        };
         imgLayer.onerror = () => { imgLayer.src = previewUrl; };
         imgLayer.src = frameUrl;
         fadeToLayer(imgLayer, [curVideo, nextVideo, iframe]);
@@ -3515,6 +3788,7 @@
       iframe.onload = () => {
         if (thisGen === switchGeneration) {
           fadeToLayer(iframe, [videoA, videoB, imgLayer]);
+          scheduleLuminanceSample(null, thisGen, target.id);
         }
       };
       setTimeout(() => {
@@ -3530,13 +3804,16 @@
 
         // 切换新场景期间先用高清预览图垫底，彻底消除加载等待期与兼容兜底的黑屏
         if (imgLayer) {
+          imgLayer.crossOrigin = 'anonymous';
           const preloader = new Image();
+          preloader.crossOrigin = 'anonymous';
           preloader.onload = () => {
             if (thisGen !== switchGeneration) return;
             imgLayer.src = preloader.src;
             if (!iframe.classList.contains('active')) {
               fadeToLayer(imgLayer, [videoA, videoB]);
             }
+            scheduleLuminanceSample(preloader, thisGen, target.id);
           };
           preloader.onerror = () => {
             if (thisGen !== switchGeneration) return;
@@ -3544,6 +3821,7 @@
             if (!iframe.classList.contains('active')) {
               fadeToLayer(imgLayer, [videoA, videoB]);
             }
+            scheduleLuminanceSample(null, thisGen, target.id);
           };
           preloader.src = `${SERVER_URL}/media/frame/${target.id}`;
         }
@@ -3555,18 +3833,22 @@
       } else {
         // 纯静态原画壁纸
         if (imgLayer) {
+          imgLayer.crossOrigin = 'anonymous';
           const frameUrl = `${SERVER_URL}/media/frame/${target.id}`;
           const previewUrl = `${SERVER_URL}/media/preview/${target.id}`;
           const preloader = new Image();
+          preloader.crossOrigin = 'anonymous';
           preloader.onload = () => {
             if (thisGen !== switchGeneration) return;
             imgLayer.src = preloader.src;
             fadeToLayer(imgLayer, [videoA, videoB, iframe]);
+            scheduleLuminanceSample(preloader, thisGen, target.id);
           };
           preloader.onerror = () => {
             if (thisGen !== switchGeneration) return;
             imgLayer.src = previewUrl;
             fadeToLayer(imgLayer, [videoA, videoB, iframe]);
+            scheduleLuminanceSample(imgLayer, thisGen, target.id);
           };
           preloader.src = frameUrl;
         }
