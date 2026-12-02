@@ -53,20 +53,39 @@ const WEBWALLGL_DIR = path.join(__dirname, 'webwallgl');
 
 // 默认配置
 let userConfig = {
-  activeId: '3048035996',
-  volume: 0.0,
+  activeId: '3030184582',
+  volume: 0,
   muted: true,
   blur: 0,
-  scrimOpacity: 0.0,
+  scrimOpacity: 0,
   autoPauseOnBlur: true,
-  autoRotateInterval: 0,
+  autoRotate: false,
+  autoRotateInterval: 15,
+  playlistMode: 'all',
   playbackRate: 1.0,
   fit: 'cover',
   saturate: 115,
+  saturation: 115,
   contrast: 110,
   brightness: 95,
+  posX: 50,
+  posY: 50,
+  scale: 100,
+  opacity: 0,
+  darkness: 12,
   accent: '#67DCE7',
-  glassAlpha: 40,
+  glassAlpha: 65,
+  glassColor: '#0b1220',
+  glassOpacity: 65,
+  glassBlur: 14,
+  borderOpacity: 35,
+  thoughtMode: 'off',
+  leftBarGlass: true,
+  titleBarGlass: true,
+  sidebarRadius: '0px',
+  viewMode: 'card',
+  sortBy: 'default',
+  updatedAt: 0,
 };
 
 // 尝试加载已保存配置
@@ -364,17 +383,20 @@ const server = http.createServer((req, res) => {
 
   // 3. 设置壁纸接口 (POST /api/set-active)
   if (pathname === '/api/set-active' && req.method === 'POST') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
     req.on('end', () => {
       try {
+        const body = Buffer.concat(chunks).toString('utf-8');
         const data = JSON.parse(body || '{}');
         if (data.id) {
           userConfig.activeId = String(data.id);
+          const ts = Number(data.updatedAt);
+          userConfig.updatedAt = Number.isFinite(ts) && ts > 0 ? ts : Date.now();
           saveConfig();
           const activeItem = wallpaperInventory.find(i => i.id === userConfig.activeId) || null;
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ status: 'ok', activeId: userConfig.activeId, activeItem }));
+          res.end(JSON.stringify({ status: 'ok', activeId: userConfig.activeId, updatedAt: userConfig.updatedAt, activeItem }));
         } else {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'Missing wallpaper id' }));
@@ -387,14 +409,42 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 4. 更新配置接口 (POST /api/config)
+  // 4. 更新配置接口 (POST /api/config) - 完整接收并持久化所有外观/播放/画面字段
   if (pathname === '/api/config' && req.method === 'POST') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
     req.on('end', () => {
       try {
+        const body = Buffer.concat(chunks).toString('utf-8');
         const patch = JSON.parse(body || '{}');
-        userConfig = Object.assign(userConfig, patch);
+        if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid config payload' }));
+          return;
+        }
+        const incomingTs = Number(patch.updatedAt);
+        const currentTs = Number(userConfig.updatedAt) || 0;
+        if (Number.isFinite(incomingTs) && incomingTs > 0 && currentTs > incomingTs) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ status: 'ok', staleIgnored: true, config: userConfig }));
+          return;
+        }
+        for (const [k, v] of Object.entries(patch)) {
+          if (v !== undefined) {
+            userConfig[k] = v;
+          }
+        }
+        if (patch.saturation !== undefined && patch.saturate === undefined) {
+          userConfig.saturate = patch.saturation;
+        } else if (patch.saturate !== undefined && patch.saturation === undefined) {
+          userConfig.saturation = patch.saturate;
+        }
+        if (patch.glassOpacity !== undefined && patch.glassAlpha === undefined) {
+          userConfig.glassAlpha = patch.glassOpacity;
+        } else if (patch.glassAlpha !== undefined && patch.glassOpacity === undefined) {
+          userConfig.glassOpacity = patch.glassAlpha;
+        }
+        userConfig.updatedAt = Number.isFinite(incomingTs) && incomingTs > 0 ? incomingTs : Date.now();
         saveConfig();
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ status: 'ok', config: userConfig }));
