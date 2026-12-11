@@ -1,0 +1,22 @@
+{
+  "name": "gemini-wallpaper",
+  "version": "1.0.0",
+  "description": "High-Performance Live Wallpaper & VisionOS Liquid Glass Theme Engine for Google Antigravity & Electron",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "daemon": "cscript //nologo daemon.vbs"
+  },
+  "keywords": [
+    "antigravity",
+    "wallpaper-engine",
+    "steam-workshop",
+    "webgl",
+    "liquid-glass",
+    "visionos",
+    "electron"
+  ],
+  "author": "dengziqi64",
+  "license": "MIT",
+  "dependencies": {}
+}

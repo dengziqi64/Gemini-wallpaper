@@ -1,0 +1,57 @@
+# Gemini Wallpaper (Antigravity Live Wallpaper Engine)
+
+Gemini Wallpaper 是专为 Google Antigravity 打造的高性能独立全景动态壁纸与液态毛玻璃渲染扩展系统（零第三方框架依赖，原生引导直连运行）。
+
+## ✨ 核心特性
+
+- 🚀 **极速无缝切换 (A/B Crossfade)**：采用双缓冲淡入淡出调度，新壁纸未解码就绪前旧画面保持播放，杜绝黑屏与卡顿。
+- 🎞️ **硬件级流媒体分发**：支持 HTTP 206 分段断点续传与视频流硬件级直接解码。
+- 🎨 **WebGL 实时场景原地热更**：通过跨源指令桥实现 WebGL 材质与着色器原地替换，无需反复重载页面。
+- 🧊 **iOS 液态毛玻璃美学**：透明悬浮会话框、液态玻璃原生弹窗与通透侧边栏，兼顾高对比度文字可读性与背景展现。
+- 🔋 **失焦自动休眠守卫**：窗口最小化或失去焦点时自动休眠视频与渲染管线，实现低功耗待机。
+- 🛡️ **完全独立引导架构**：通过轻量 `app.asar` 引导直连原生 `_app.asar`，内置防重入锁、白屏预置透明 CSS 与针对 `127.0.0.1:43196` 的最小化 CSP 放行。
+
+## 📁 目录架构
+
+```text
+Gemini-wallpaper/
+├── server.js               # 本地资源与分段流分发网桥服务 (Node.js)
+├── client_we.js            # 客户端实时渲染、液态玻璃与外观控制中心
+├── config.json             # 默认初始配置
+├── standalone-bootstrap.js # Antigravity 独立引导版 app.asar 入口代码
+├── standalone-patch.ps1    # 独立引导包安装与官方还原脚本 (-Install / -Restore)
+├── deploy.ps1              # 运行目录同步部署、SHA-256 校验与服务重启脚本
+├── daemon.vbs              # 后台静默启动脚本
+├── start_we_server.ps1     # 快速启动服务脚本
+├── webwallgl/              # WebGL 场景渲染适配子系统
+└── console/                # 独立桌面控制台
+```
+
+## 🛠️ 安装与部署
+
+### 1. 同步渲染与服务端脚本
+```powershell
+# 仅校验语法并同步到 %APPDATA%\AntigravityCustomCache\wallpaper-engine（默认保留已有用户 config.json）
+.\deploy.ps1
+
+# 同步并重启后台 server.js 守护进程
+.\deploy.ps1 -RestartServer
+
+# 如需重置运行目录的 config.json 为仓库默认值
+.\deploy.ps1 -ResetConfig
+```
+
+### 2. 安装独立引导版 `app.asar`（首次部署或 Antigravity 自动更新后）
+```powershell
+.\standalone-patch.ps1 -Install
+```
+安装完成后重启 Antigravity 客户端即可自动拉起 `server.js` 并注入 `client_we.js`。
+
+### 3. 一键还原官方客户端
+```powershell
+.\standalone-patch.ps1 -Restore
+```
+
+## 📜 许可证
+
+本项目基于 MIT 协议开源。
