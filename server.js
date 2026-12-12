@@ -45,7 +45,7 @@ try {
 
 const http = require('http');
 const os = require('os');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 
 const PORT = 43196;
 const CONFIG_FILE = path.join(__dirname, 'config.json');
@@ -378,6 +378,24 @@ const server = http.createServer((req, res) => {
       config: userConfig,
       activeItem,
       totalCount: wallpaperInventory.length,
+      autoHeal: autoHealState,
+    }));
+    return;
+  }
+
+  // 2b. 自动自愈补丁状态接口
+  if (pathname === '/api/patch-status') {
+    let report = null;
+    try {
+      if (fs.existsSync(PATCH_REPORT_FILE)) {
+        report = JSON.parse(fs.readFileSync(PATCH_REPORT_FILE, 'utf-8'));
+      }
+    } catch (_) {}
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      status: 'ok',
+      watcher: autoHealState,
+      report,
     }));
     return;
   }
@@ -869,11 +887,190 @@ server.on('error', (err) => {
   }
 });
 
+// ============================================================================
+// 零耗电事件驱动更新自愈监听 (Mode B: fs.watch on resources\app.asar)
+// ============================================================================
+const LOCAL_APP_DATA = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+const ROAMING_APP_DATA = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+const AGY_RESOURCES_DIR = path.join(LOCAL_APP_DATA, 'Programs', 'antigravity', 'resources');
+const AGY_APP_ASAR = path.join(AGY_RESOURCES_DIR, 'app.asar');
+const PATCHER_SCRIPT = path.join(ROAMING_APP_DATA, 'AntigravityCustomCache', 'fast_update_patcher.py');
+const PATCH_REPORT_FILE = path.join(ROAMING_APP_DATA, 'AntigravityCustomCache', 'last_patch_report.json');
+const PYTHONW_CANDIDATES = [
+  path.join(LOCAL_APP_DATA, 'Programs', 'Python', 'Python313', 'pythonw.exe'),
+  path.join(LOCAL_APP_DATA, 'Programs', 'Python', 'Python312', 'pythonw.exe'),
+  path.join(LOCAL_APP_DATA, 'Programs', 'Python', 'Python311', 'pythonw.exe'),
+  path.join(LOCAL_APP_DATA, 'Programs', 'Python', 'Python312', 'python.exe'),
+];
+
+const autoHealState = {
+  watcherActive: false,
+  isHealing: false,
+  lastCheckAt: null,
+  lastAttemptSig: null,
+  lastOutcome: null,
+  needsAiAdapt: false,
+  hostedBy: path.basename(process.execPath),
+};
+
+let asarWatcher = null;
+let healDebounceTimer = null;
+let reattachTimer = null;
+
+function inspectAsarQuick(asarPath) {
+  let fd = null;
+  try {
+    if (!fs.existsSync(asarPath)) return { exists: false };
+    const st = fs.statSync(asarPath);
+    if (st.size <= 3000000 || st.size >= 25000000) {
+      return { exists: true, isCleanOfficial: false, size: st.size, mtimeMs: st.mtimeMs };
+    }
+    fd = fs.openSync(asarPath, 'r');
+    const hdrPrefix = Buffer.alloc(16);
+    fs.readSync(fd, hdrPrefix, 0, 16, 0);
+    const jsonSize = hdrPrefix.readUInt32LE(12);
+    if (jsonSize <= 0 || jsonSize > 4 * 1024 * 1024) {
+      return { exists: true, isCleanOfficial: false, size: st.size, mtimeMs: st.mtimeMs };
+    }
+    const jsonBuf = Buffer.alloc(jsonSize);
+    fs.readSync(fd, jsonBuf, 0, jsonSize, 16);
+    const hdr = JSON.parse(jsonBuf.toString('utf-8'));
+    const topFiles = (hdr && hdr.files) || {};
+    const isCleanOfficial = Boolean(
+      topFiles.dist && !topFiles['.custom_bootstrap.json'] && !topFiles['.bettergravity.json']
+    );
+    return { exists: true, isCleanOfficial, size: st.size, mtimeMs: st.mtimeMs };
+  } catch (e) {
+    return { exists: false, error: String(e) };
+  } finally {
+    if (fd !== null) {
+      try { fs.closeSync(fd); } catch (_) {}
+    }
+  }
+}
+
+function triggerAutoHeal(reason) {
+  if (autoHealState.isHealing) return;
+  autoHealState.lastCheckAt = new Date().toISOString();
+
+  const first = inspectAsarQuick(AGY_APP_ASAR);
+  if (!first.isCleanOfficial) {
+    return;
+  }
+
+  // 等待 1.5s 确认官方更新器写盘完全稳定
+  setTimeout(() => {
+    if (autoHealState.isHealing) return;
+    const second = inspectAsarQuick(AGY_APP_ASAR);
+    if (!second.isCleanOfficial) return;
+    if (second.size !== first.size || Math.round(second.mtimeMs) !== Math.round(first.mtimeMs)) {
+      if (healDebounceTimer) clearTimeout(healDebounceTimer);
+      healDebounceTimer = setTimeout(() => triggerAutoHeal('write-stabilize'), 4000);
+      return;
+    }
+
+    const sig = `${second.size}:${Math.round(second.mtimeMs)}`;
+    if (autoHealState.lastAttemptSig === sig) {
+      return;
+    }
+    if (!fs.existsSync(PATCHER_SCRIPT)) return;
+
+    const pyBin = PYTHONW_CANDIDATES.find(p => fs.existsSync(p)) || 'python';
+    autoHealState.isHealing = true;
+    autoHealState.lastAttemptSig = sig;
+    console.log(`[AutoHeal] Clean official app.asar detected (${reason}, ${second.size} bytes). Running strict pre-patch via ${path.basename(pyBin)}...`);
+
+    try {
+      const child = spawn(pyBin, [PATCHER_SCRIPT, '--strict', '--if-official-only'], {
+        cwd: path.dirname(PATCHER_SCRIPT),
+        windowsHide: true,
+        stdio: 'ignore',
+      });
+      const killTimer = setTimeout(() => {
+        try { child.kill(); } catch (_) {}
+      }, 25000);
+
+      child.on('close', (code) => {
+        clearTimeout(killTimer);
+        autoHealState.isHealing = false;
+        if (code === 0) {
+          autoHealState.lastOutcome = 'pre_patched_ok';
+          autoHealState.needsAiAdapt = false;
+          console.log('[AutoHeal] Strict pre-patch succeeded (100% hooks + syntax + readback PASS). Ready for next launch.');
+        } else if (code === 2) {
+          autoHealState.lastOutcome = 'partial_mismatch_kept_official';
+          autoHealState.needsAiAdapt = true;
+          console.log('[AutoHeal] Strict pre-patch aborted due to upstream hook mismatch; official app.asar kept intact.');
+        } else {
+          autoHealState.lastOutcome = `failed_code_${code}`;
+          console.error(`[AutoHeal] Patcher exited with code ${code}`);
+        }
+      });
+
+      child.on('error', (err) => {
+        clearTimeout(killTimer);
+        autoHealState.isHealing = false;
+        autoHealState.lastOutcome = 'spawn_error';
+        console.error('[AutoHeal] Failed to spawn patcher:', err);
+      });
+    } catch (err) {
+      autoHealState.isHealing = false;
+      autoHealState.lastOutcome = 'spawn_exception';
+      console.error('[AutoHeal] Spawn exception:', err);
+    }
+  }, 1500);
+}
+
+function startUpdateAutoHealWatcher() {
+  if (asarWatcher) {
+    try { asarWatcher.close(); } catch (_) {}
+    asarWatcher = null;
+  }
+  if (!fs.existsSync(AGY_RESOURCES_DIR)) {
+    autoHealState.watcherActive = false;
+    if (!reattachTimer) {
+      reattachTimer = setTimeout(() => {
+        reattachTimer = null;
+        startUpdateAutoHealWatcher();
+      }, 15000);
+    }
+    return;
+  }
+
+  try {
+    asarWatcher = fs.watch(AGY_RESOURCES_DIR, { persistent: false }, (_eventType, filename) => {
+      if (filename && String(filename).toLowerCase() !== 'app.asar') return;
+      if (healDebounceTimer) clearTimeout(healDebounceTimer);
+      healDebounceTimer = setTimeout(() => triggerAutoHeal('fs.watch'), 5000);
+    });
+    asarWatcher.on('error', (err) => {
+      autoHealState.watcherActive = false;
+      console.error('[AutoHeal] Watcher error (will re-attach in 15s):', err && err.message ? err.message : err);
+      try { asarWatcher.close(); } catch (_) {}
+      asarWatcher = null;
+      if (!reattachTimer) {
+        reattachTimer = setTimeout(() => {
+          reattachTimer = null;
+          startUpdateAutoHealWatcher();
+          triggerAutoHeal('reattach');
+        }, 15000);
+      }
+    });
+    autoHealState.watcherActive = true;
+    console.log(`[AutoHeal] Zero-CPU fs.watch active on ${AGY_RESOURCES_DIR} (host=${autoHealState.hostedBy})`);
+  } catch (e) {
+    autoHealState.watcherActive = false;
+    console.error('[AutoHeal] Failed to initialize fs.watch:', e);
+  }
+}
+
 // 启动监听
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[Antigravity WE Bridge] Server listening on http://127.0.0.1:${PORT}`);
   scanWallpapers();
   console.log(`[Antigravity WE Bridge] Initial scan completed. Found ${wallpaperInventory.length} wallpapers.`);
+  startUpdateAutoHealWatcher();
+  setTimeout(() => triggerAutoHeal('startup'), 3000);
 });
 
 // 优雅退出处理
