@@ -190,7 +190,7 @@
       }
 
       /* === 2. 左侧栏单层深海藏青液态毛玻璃 (顶部平顺渐入，消除 T 型色差断层与硬分割线) === */
-      [role="navigation"][aria-label="Sidebar"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar),
       aside:not([data-testid="feed-details"]) {
         --muted-foreground: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80));
         --secondary-foreground: #f8fafc;
@@ -227,10 +227,10 @@
         border-radius: var(--we-sidebar-radius, 0px) !important;
         overflow: hidden !important;
       }
-      [role="navigation"][aria-label="Sidebar"] > div:first-child,
-      [role="navigation"][aria-label="Sidebar"] nav,
-      [role="navigation"][aria-label="Sidebar"] [class*="bg-sidebar"]:not([data-selected="true"]),
-      [role="navigation"][aria-label="Sidebar"] [class*="sidebar"]:not([data-selected="true"]):not(.agy-sidebar-raised):not([data-testid="new-conversation-button"]),
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) > div:first-child,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) nav,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [class*="bg-sidebar"]:not([data-selected="true"]),
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [class*="sidebar"]:not([data-selected="true"]):not(.agy-sidebar-raised):not([data-testid="new-conversation-button"]),
       aside:not([data-testid="feed-details"]) > div:first-child,
       aside:not([data-testid="feed-details"]) nav,
       aside:not([data-testid="feed-details"]) [class*="bg-sidebar"]:not([data-selected="true"]),
@@ -244,29 +244,29 @@
         border-bottom: none !important;
         box-shadow: none !important;
       }
-      [role="navigation"][aria-label="Sidebar"] div[class*="overflow-y-auto"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) div[class*="overflow-y-auto"],
       aside:not([data-testid="feed-details"]) div[class*="overflow-y-auto"] {
         padding-bottom: 24px !important;
       }
-      [role="navigation"][aria-label="Sidebar"] .text-muted-foreground,
-      [role="navigation"][aria-label="Sidebar"] [class*="text-muted"],
-      [role="navigation"][aria-label="Sidebar"] time,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) .text-muted-foreground,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [class*="text-muted"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) time,
       aside:not([data-testid="feed-details"]) .text-muted-foreground,
       aside:not([data-testid="feed-details"]) [class*="text-muted"],
       aside:not([data-testid="feed-details"]) time {
         color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80)) !important;
         text-shadow: var(--we-sidebar-text-shadow, none) !important;
       }
-      [role="navigation"][aria-label="Sidebar"] a,
-      [role="navigation"][aria-label="Sidebar"] button,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) a,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) button,
       aside:not([data-testid="feed-details"]) a,
       aside:not([data-testid="feed-details"]) button {
         text-shadow: var(--we-sidebar-text-shadow, none);
       }
 
       /* 左侧栏「+ 新建会话」(.agy-sidebar-raised) / 悬停项轻量玻璃，告别生硬纯黑方块 */
-      [role="navigation"][aria-label="Sidebar"] a:not([aria-current]):not([aria-selected="true"]):not([data-active="true"]):not([data-selected="true"]):not([data-state="active"]):not(.agy-sidebar-raised):hover,
-      [role="navigation"][aria-label="Sidebar"] button:not([aria-current]):not([aria-selected="true"]):not([data-active="true"]):not([data-selected="true"]):not([data-state="active"]):not(.agy-sidebar-raised):hover,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) a:not([aria-current]):not([aria-selected="true"]):not([data-active="true"]):not([data-selected="true"]):not([data-state="active"]):not(.agy-sidebar-raised):hover,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) button:not([aria-current]):not([aria-selected="true"]):not([data-active="true"]):not([data-selected="true"]):not([data-state="active"]):not(.agy-sidebar-raised):hover,
       aside:not([data-testid="feed-details"]) a:not([aria-current]):not([aria-selected="true"]):not([data-active="true"]):not([data-selected="true"]):not([data-state="active"]):not(.agy-sidebar-raised):hover,
       aside:not([data-testid="feed-details"]) button:not([aria-current]):not([aria-selected="true"]):not([data-active="true"]):not([data-selected="true"]):not([data-state="active"]):not(.agy-sidebar-raised):hover {
         background: rgba(103, 220, 231, 0.11) !important;
@@ -274,9 +274,9 @@
       }
       body[data-agy-theme].dark .agy-sidebar-raised,
       body[data-agy-theme] .agy-sidebar-raised,
-      [role="navigation"][aria-label="Sidebar"] [data-testid="new-conversation-button"],
-      [role="navigation"][aria-label="Sidebar"] > div button[class^="bg-"],
-      [role="navigation"][aria-label="Sidebar"] > div button[class*=" bg-"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-testid="new-conversation-button"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) > div button[class^="bg-"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) > div button[class*=" bg-"],
       aside:not([data-testid="feed-details"]) > div button[class^="bg-"],
       aside:not([data-testid="feed-details"]) > div button[class*=" bg-"] {
         background: rgba(103, 220, 231, 0.12) !important;
@@ -290,7 +290,7 @@
       }
       body[data-agy-theme].dark .agy-sidebar-raised:hover,
       body[data-agy-theme] .agy-sidebar-raised:hover,
-      [role="navigation"][aria-label="Sidebar"] [data-testid="new-conversation-button"]:hover {
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-testid="new-conversation-button"]:hover {
         background: rgba(103, 220, 231, 0.18) !important;
         background-color: transparent !important;
         border-color: rgba(103, 220, 231, 0.42) !important;
@@ -298,29 +298,29 @@
       }
 
       /* 左侧栏「会话」与「固定会话」当前激活项（高优先级覆盖 body[data-agy-theme].dark .agy-sidebar-row[data-selected="true"]） */
-      body[data-agy-theme].dark [role="navigation"][aria-label="Sidebar"] .agy-sidebar-row[data-selected="true"],
-      body[data-agy-theme] [role="navigation"][aria-label="Sidebar"] .agy-sidebar-row[data-selected="true"],
+      body[data-agy-theme].dark :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) .agy-sidebar-row[data-selected="true"],
+      body[data-agy-theme] :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) .agy-sidebar-row[data-selected="true"],
       body[data-agy-theme].dark .agy-sidebar-row[data-selected="true"],
       body[data-agy-theme] .agy-sidebar-row[data-selected="true"],
       body[data-agy-theme].dark [data-testid="conversation-row-sidebar"][data-selected="true"],
       body[data-agy-theme] [data-testid="conversation-row-sidebar"][data-selected="true"],
       body[data-agy-theme].dark [data-testid^="sidebar-agent-row-"][data-selected="true"],
       body[data-agy-theme] [data-testid^="sidebar-agent-row-"][data-selected="true"],
-      [role="navigation"][aria-label="Sidebar"] [aria-current="page"],
-      [role="navigation"][aria-label="Sidebar"] [aria-current="true"],
-      [role="navigation"][aria-label="Sidebar"] [aria-selected="true"],
-      [role="navigation"][aria-label="Sidebar"] [data-active="true"],
-      [role="navigation"][aria-label="Sidebar"] [data-selected="true"],
-      [role="navigation"][aria-label="Sidebar"] [data-state="active"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [aria-current="page"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [aria-current="true"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [aria-selected="true"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-active="true"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-selected="true"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-state="active"],
       aside:not([data-testid="feed-details"]) [aria-current="page"],
       aside:not([data-testid="feed-details"]) [aria-current="true"],
       aside:not([data-testid="feed-details"]) [aria-selected="true"],
       aside:not([data-testid="feed-details"]) [data-active="true"],
       aside:not([data-testid="feed-details"]) [data-selected="true"],
       aside:not([data-testid="feed-details"]) [data-state="active"],
-      [role="navigation"][aria-label="Sidebar"] div[class*="overflow-y-auto"] [class*=" bg-sidebar-accent"],
-      [role="navigation"][aria-label="Sidebar"] div[class*="overflow-y-auto"] [class*=" bg-sidebar-secondary"],
-      [role="navigation"][aria-label="Sidebar"] div[class*="overflow-y-auto"] [class*=" bg-secondary"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) div[class*="overflow-y-auto"] [class*=" bg-sidebar-accent"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) div[class*="overflow-y-auto"] [class*=" bg-sidebar-secondary"],
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) div[class*="overflow-y-auto"] [class*=" bg-secondary"],
       aside:not([data-testid="feed-details"]) div[class*="overflow-y-auto"] [class*=" bg-sidebar-accent"],
       aside:not([data-testid="feed-details"]) div[class*="overflow-y-auto"] [class*=" bg-sidebar-secondary"],
       aside:not([data-testid="feed-details"]) div[class*="overflow-y-auto"] [class*=" bg-secondary"] {
@@ -346,10 +346,10 @@
         box-shadow: none !important;
       }
       body[data-agy-theme] .agy-sidebar-row[data-selected="true"] *:not([data-testid="automations-status-dot"]),
-      [role="navigation"][aria-label="Sidebar"] [data-selected="true"] *:not([data-testid="automations-status-dot"]),
-      [role="navigation"][aria-label="Sidebar"] [aria-current="page"] *:not([data-testid="automations-status-dot"]),
-      [role="navigation"][aria-label="Sidebar"] [aria-selected="true"] *:not([data-testid="automations-status-dot"]),
-      [role="navigation"][aria-label="Sidebar"] [data-active="true"] *:not([data-testid="automations-status-dot"]),
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-selected="true"] *:not([data-testid="automations-status-dot"]),
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [aria-current="page"] *:not([data-testid="automations-status-dot"]),
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [aria-selected="true"] *:not([data-testid="automations-status-dot"]),
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) [data-active="true"] *:not([data-testid="automations-status-dot"]),
       aside:not([data-testid="feed-details"]) [data-selected="true"] *:not([data-testid="automations-status-dot"]),
       aside:not([data-testid="feed-details"]) [aria-current="page"] *:not([data-testid="automations-status-dot"]),
       aside:not([data-testid="feed-details"]) [aria-selected="true"] *:not([data-testid="automations-status-dot"]),
@@ -586,7 +586,7 @@
       [data-main-content-header] button:not([data-testid="breadcrumb-segment"]),
       .agy-inset-shell > div.absolute.left-0.top-0 button,
       .agy-inset-shell > div.absolute.right-0.z-50 button,
-      [role="navigation"][aria-label="Sidebar"] > div:first-child button,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) > div:first-child button,
       aside:not([data-testid="feed-details"]) > div:first-child button {
         border-radius: 8px !important;
         color: rgba(248, 250, 252, 0.95) !important;
@@ -596,7 +596,7 @@
       [data-main-content-header] button:not([data-testid="breadcrumb-segment"]) svg,
       .agy-inset-shell > div.absolute.left-0.top-0 button svg,
       .agy-inset-shell > div.absolute.right-0.z-50 button svg,
-      [role="navigation"][aria-label="Sidebar"] > div:first-child button svg,
+      :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) > div:first-child button svg,
       aside:not([data-testid="feed-details"]) > div:first-child button svg,
       div.shrink-0:has([data-testid="title-menu-bar"]) button svg {
         filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)) !important;
@@ -719,6 +719,12 @@
         user-select: none;
         -webkit-app-region: no-drag;
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.55) !important;
+        transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
+      }
+      body.agy-we-sidebar-open #agy-mascot-avatar {
+        left: calc(100vw - var(--we-sidebar-dock-w, 468px) / 2 - 68px) !important;
+      }
+      body.agy-we-sidebar-resizing #agy-mascot-avatar {
         transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
       }
       #agy-mascot-avatar svg {
@@ -729,6 +735,16 @@
       #agy-mascot-avatar:hover {
         transform: translateX(-50%) scale(1.16) !important;
         box-shadow: 0 0 16px rgba(56, 189, 248, 0.85), 0 0 26px rgba(129, 140, 248, 0.45) !important;
+      }
+      #agy-mascot-avatar .agy-kbd-tooltip {
+        top: calc(100% + 10px);
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%) translateY(-3px);
+      }
+      #agy-mascot-avatar:hover .agy-kbd-tooltip {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
       }
 
       /* 隐藏左下角粗笨胶囊，由顶栏 Mascot 头像优雅接管 */
@@ -953,7 +969,7 @@
       [data-hover-card-popup],
       .agy-overlay,
       [class*="modal-container"],
-      [class*="modal-window"] {
+      [class*="modal-window"]:not(.agy-modal-window) {
         --background: rgba(16, 22, 38, 0.94) !important;
         --card: rgba(16, 22, 38, 0.94) !important;
         --popover: rgba(16, 23, 40, 0.96) !important;
@@ -1297,27 +1313,85 @@
         z-index: 999999 !important;
       }
 
-      /* === 8. 现代化液态毛玻璃壁纸模态抽屉 === */
+      /* === 8. 现代化右侧推挤停靠式液态玻璃壁纸侧边栏 (1:1 对齐 DSH 侧边栏 + 零遮挡主工作区) === */
+      .agy-sheet {
+        transition: padding-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      body.agy-we-sidebar-open .agy-sheet {
+        padding-right: var(--we-sidebar-dock-w, 468px) !important;
+        box-sizing: border-box !important;
+      }
+      body.agy-we-sidebar-resizing,
+      body.agy-we-sidebar-resizing * {
+        user-select: none !important;
+        cursor: col-resize !important;
+      }
+      body.agy-we-sidebar-resizing .agy-sheet,
+      body.agy-we-sidebar-resizing #agy-we-modal {
+        transition: none !important;
+      }
+
       #agy-we-modal {
         position: fixed !important;
-        inset: 0 !important;
-        z-index: 1000000 !important;
+        top: 36px !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: auto !important;
+        width: var(--we-sidebar-dock-w, 468px) !important;
+        max-width: 100vw !important;
+        z-index: 100000 !important;
         display: none;
-        align-items: center !important;
-        justify-content: center !important;
-        background: rgba(0, 0, 0, 0.45) !important;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        animation: agy-fade-in 0.22s ease-out;
+        align-items: stretch !important;
+        justify-content: flex-end !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       }
       #agy-we-modal.visible {
         display: flex !important;
       }
+      body.agy-we-sidebar-expanded #agy-we-modal {
+        width: calc(100vw - var(--we-left-sidebar-w, 256px)) !important;
+      }
+      body.agy-we-sidebar-expanded #agy-we-modal .agy-cards-grid:not(.view-list) {
+        grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)) !important;
+      }
 
-      @keyframes agy-fade-in {
-        from { opacity: 0; transform: scale(0.98); }
-        to { opacity: 1; transform: scale(1); }
+      /* 侧边栏左边缘隐形拖拽调宽手柄 */
+      .agy-drawer-resizer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        cursor: col-resize;
+        z-index: 40;
+        background: transparent;
+        transition: background 0.16s ease;
+      }
+      .agy-drawer-resizer::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 12px;
+        bottom: 12px;
+        width: 2px;
+        background: transparent;
+        transition: background 0.16s ease;
+      }
+      .agy-drawer-resizer:hover::after,
+      body.agy-we-sidebar-resizing .agy-drawer-resizer::after {
+        background: rgba(103, 220, 231, 0.58);
+      }
+      body.agy-we-sidebar-expanded .agy-drawer-resizer {
+        display: none;
+      }
+
+      @keyframes agy-drawer-in {
+        from { opacity: 0; transform: translateX(22px); }
+        to { opacity: 1; transform: translateX(0); }
       }
 
       .agy-win-close:hover {
@@ -1404,56 +1478,82 @@
         text-overflow: ellipsis;
       }
 
-/* 模态主窗口 (深海液态玻璃控制台，均衡三标签高度) */
-.agy-modal-window {
+/* 右侧贴边通透液态玻璃抽屉 (1:1 同步左侧栏液态玻璃配方：底色 / 透明度 / 雾化 / 边线 / 圆角 / 亮色压暗) */
+#agy-we-modal .agy-modal-window {
   position: relative;
   z-index: 10;
-  width: 92vw;
-  max-width: 640px;
-  height: min(740px, 90vh);
-  background: var(--we-bg);
-  border: 1px solid var(--we-border);
-  border-radius: 16px;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  --muted-foreground: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80));
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 4px,
+      var(--we-sidebar-border, rgba(255, 255, 255, 0.05)) 28px,
+      var(--we-sidebar-border, rgba(255, 255, 255, 0.05)) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      var(--we-sidebar-top-bg, rgba(11, 18, 32, 0.14)) 0,
+      var(--we-sidebar-bg, rgba(11, 18, 32, 0.68)) 12px,
+      var(--we-sidebar-bg, rgba(11, 18, 32, 0.68)) 100%
+    ) !important;
+  background-position: left top, left top !important;
+  background-size: 1px 100%, 100% 100% !important;
+  background-repeat: no-repeat, no-repeat !important;
+  border: none !important;
+  border-left: none !important;
+  border-top: none !important;
+  border-radius: var(--we-sidebar-radius, 0px) !important;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8), 0 0 30px rgba(34, 211, 238, 0.12);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  box-shadow: none !important;
+  backdrop-filter: var(--we-sidebar-filter, blur(14px) saturate(130%)) !important;
+  -webkit-backdrop-filter: var(--we-sidebar-filter, blur(14px) saturate(130%)) !important;
   overflow: hidden;
   color: #f8fafc;
+  text-shadow: var(--we-sidebar-text-shadow, none);
   user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
   box-sizing: border-box;
+  animation: agy-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .agy-modal-window * {
   box-sizing: border-box;
 }
 
-/* 1. 顶部 Window 标题栏 */
+/* 1. 顶部极简页签栏 (对齐图1: 壁纸 × + 右侧 3 枚侧栏控制图标与快捷键提示气泡) */
 .agy-win-titlebar {
+  position: relative;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px 0 16px;
-  background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  min-height: 40px;
+  padding: 5px 12px 5px 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--we-sidebar-border, rgba(255, 255, 255, 0.06));
+  min-height: 38px;
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 .agy-win-tabs {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 6px;
 }
 
 .agy-win-tab {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
-  padding: 6px 14px;
-  font-size: 13px;
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 12px;
   font-weight: 600;
   color: #f1f5f9;
   display: flex;
@@ -1464,49 +1564,19 @@
 
 .agy-win-tab-close {
   font-size: 11px;
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: pointer;
+  line-height: 1;
 }
 .agy-win-tab-close:hover {
   opacity: 1;
   color: #f87171;
 }
 
-.agy-win-tab-add {
-  padding: 6px 10px;
-  font-size: 14px;
-  color: #94a3b8;
-  cursor: pointer;
-  border-radius: 6px 6px 0 0;
-  transition: background 0.15s;
-}
-.agy-win-tab-add:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f1f5f9;
-}
-
-.agy-win-mascot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.agy-mascot-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #38bdf8 0%, #0284c7 70%, #0369a1 100%);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  cursor: pointer;
-}
-
 .agy-win-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .agy-save-toast {
@@ -1524,63 +1594,140 @@
   transform: translateY(-2px);
   pointer-events: none;
   transition: opacity 0.24s ease, transform 0.24s ease;
+  margin-right: 4px;
 }
 .agy-save-toast.visible {
   opacity: 1;
   transform: translateY(0);
 }
 
+/* 截图同款极简线条侧栏控制图标按钮与深色快捷键气泡 */
 .agy-win-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   background: transparent;
-  border: none;
-  color: #94a3b8;
-  font-size: 13px;
-  padding: 5px 8px;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  color: rgba(226, 232, 240, 0.84);
+  border-radius: 7px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.agy-win-btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  pointer-events: none;
 }
 .agy-win-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(148, 184, 214, 0.16);
   color: #ffffff;
 }
+.agy-win-btn.active {
+  background: rgba(148, 184, 214, 0.22);
+  border-color: rgba(186, 216, 240, 0.14);
+  color: #ffffff;
+}
+.agy-win-btn.active:hover {
+  background: rgba(148, 184, 214, 0.30);
+}
 
-/* 模态主体滚动区域 */
-.agy-modal-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px 18px 24px 18px;
+.agy-kbd-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(44, 46, 52, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 999999;
+  text-shadow: none !important;
+}
+.agy-kbd-tooltip kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #f1f5f9;
+  line-height: 1.3;
+}
+.agy-win-btn:hover .agy-kbd-tooltip,
+.agy-win-btn:focus-visible .agy-kbd-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 抽屉顶部固定控区 (当前壁纸 + 快捷轮播 + 三段主 Tab) */
+.agy-drawer-header {
+  padding: 10px 14px 8px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
+  flex-shrink: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--we-sidebar-border, rgba(255, 255, 255, 0.06));
+}
+
+/* 抽屉主体自适应滚动区 */
+.agy-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 14px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .agy-modal-body::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 .agy-modal-body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
 }
 
-/* 2. 当前壁纸状态卡片 */
+/* 2. 当前壁纸状态行 (无厚重外框 + 圆形头像 + 精致胶囊按钮) */
 .agy-current-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .agy-current-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   object-fit: cover;
   background: #0b0f1c;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
 }
 
@@ -1589,11 +1736,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .agy-current-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #f8fafc;
   white-space: nowrap;
@@ -1603,50 +1750,50 @@
 
 .agy-current-sub {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80));
 }
 
 .agy-current-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .agy-btn-action {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 12px;
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 11.5px;
   font-weight: 600;
   color: #f1f5f9;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.18s;
   white-space: nowrap;
 }
 .agy-btn-action:hover,
 .agy-btn-action.active {
-  background: rgba(34, 211, 238, 0.2);
-  border-color: #22d3ee;
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(103, 232, 249, 0.55);
   color: #ffffff;
 }
 
-/* 3. 轮播列表控制行 */
+/* 3. 顶部快捷轮播控制条 (对齐图1) */
 .agy-playlist-box {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  background: rgba(0, 0, 0, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  padding: 10px 14px;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 0;
 }
 
 .agy-playlist-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .agy-playlist-select-wrap {
@@ -1656,12 +1803,12 @@
 
 .agy-playlist-select {
   width: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
+  padding: 5px 10px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: #e2e8f0;
   outline: none;
   cursor: pointer;
 }
@@ -1674,6 +1821,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .agy-autorotate-title {
@@ -1683,41 +1831,41 @@
 }
 
 .agy-autorotate-hint {
-  font-size: 11px;
-  color: var(--we-cyan-sub);
+  font-size: 10.5px;
+  color: #67dce7;
   margin-top: 1px;
 }
 
-/* 4. 三段式主导航 [壁纸] [外观] [播放] */
+/* 4. 三段式主导航 [壁纸] [外观] [播放] (玻璃槽风格，同步左侧栏质感) */
 .agy-main-tabs {
   display: flex;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 9px;
   padding: 3px;
-  gap: 4px;
+  gap: 3px;
 }
 
 .agy-tab-item {
   flex: 1;
   text-align: center;
-  padding: 7px 0;
-  font-size: 13px;
+  padding: 6px 0;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.80));
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.18s;
   border: 1px solid transparent;
 }
 .agy-tab-item:hover {
-  color: #f8fafc;
+  color: #ffffff;
 }
 .agy-tab-item.active {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(103, 220, 231, 0.16);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-color: rgba(103, 220, 231, 0.26);
+  box-shadow: none;
 }
 
 .agy-sub-btn {
@@ -1748,18 +1896,23 @@
 .agy-tab-panel {
   display: none;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
+  min-height: 0;
 }
 .agy-tab-panel.active {
   display: flex;
 }
+#agy-panel-wallpapers.active {
+  flex: 1;
+}
 
-/* === 标签页 1: 壁纸库 === */
+/* === 标签页 1: 壁纸库 (对齐图1: 搜索筛选行 + 轻量列表/卡片行 + 近正方形4列高密度网格) === */
 .agy-search-filter-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .agy-search-input-wrap {
@@ -1769,14 +1922,17 @@
 
 .agy-search-input {
   width: 100%;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
-  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
+  padding: 5.5px 10px;
   font-size: 12px;
   color: #f8fafc;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.18s;
+}
+.agy-search-input::placeholder {
+  color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.65));
 }
 .agy-search-input:focus {
   border-color: var(--we-cyan);
@@ -1785,17 +1941,17 @@
 .agy-filter-dropdowns {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .agy-dropdown-select {
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
   padding: 5px 8px;
-  font-size: 12px;
-  color: #cbd5e1;
+  font-size: 11.5px;
+  color: #e2e8f0;
   outline: none;
   cursor: pointer;
   white-space: nowrap;
@@ -1805,88 +1961,109 @@
   color: #f8fafc;
 }
 
+.agy-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 0 2px;
+}
+
 .agy-view-toggle {
   display: inline-flex;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  padding: 2px;
-  gap: 2px;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 12px;
   flex-shrink: 0;
 }
 
 .agy-view-btn {
-  padding: 4px 10px;
-  font-size: 11px;
+  padding: 2px 6px;
+  font-size: 12px;
   font-weight: 600;
-  color: #94a3b8;
-  border-radius: 4px;
+  color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.72));
+  border-radius: 5px;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
 }
+.agy-view-btn:hover {
+  color: #f1f5f9;
+}
 .agy-view-btn.active {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(103, 220, 231, 0.16);
   color: #ffffff;
 }
 
-/* 4 列 16:10 壁纸卡片（以及 2 列紧凑列表模式） */
+.agy-wp-count {
+  font-size: 11px;
+  color: var(--we-sidebar-muted, rgba(186, 200, 218, 0.72));
+}
+
+/* 4 列近正方形壁纸卡片 (自适应占满抽屉剩余高度，一次浏览 4~5 行) */
 .agy-cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  max-height: 316px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 7px;
+  flex: 1;
+  min-height: 180px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 3px;
+  align-content: start;
 }
 .agy-cards-grid.view-list {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
   gap: 6px;
 }
 .agy-cards-grid::-webkit-scrollbar {
   width: 5px;
 }
 .agy-cards-grid::-webkit-scrollbar-thumb {
-  background: rgba(103, 220, 231, 0.24);
+  background: rgba(103, 220, 231, 0.28);
   border-radius: 9999px;
 }
 
 .agy-wp-card {
   position: relative;
-  height: 86px;
-  border-radius: 6px;
+  aspect-ratio: 1 / 0.92;
+  height: auto;
+  border-radius: 7px;
   overflow: hidden;
-  background: #0a0e1c;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(8, 14, 26, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .agy-wp-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(34, 211, 238, 0.6);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  transform: translateY(-1px);
+  border-color: rgba(103, 232, 249, 0.7);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
 }
 .agy-wp-card.active {
   border: 2px solid var(--we-cyan);
-  box-shadow: 0 0 14px var(--we-cyan-glow);
+  box-shadow: 0 0 12px var(--we-cyan-glow);
 }
 
 .agy-cards-grid.view-list .agy-wp-card {
-  height: 50px;
+  aspect-ratio: auto;
+  height: 48px;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 4px 8px 4px 4px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.05);
 }
 .agy-cards-grid.view-list .agy-wp-card:hover {
   transform: none;
-  background: rgba(103, 220, 231, 0.08);
+  background: rgba(103, 220, 231, 0.10);
 }
 .agy-cards-grid.view-list .agy-wp-thumb {
-  width: 72px;
-  height: 40px;
-  border-radius: 4px;
+  width: 64px;
+  height: 38px;
+  border-radius: 5px;
   flex-shrink: 0;
 }
 .agy-cards-grid.view-list .agy-wp-badge {
@@ -1912,25 +2089,25 @@
 
 .agy-wp-badge {
   position: absolute;
-  top: 5px;
-  left: 5px;
-  background: rgba(8, 14, 26, 0.72);
-  backdrop-filter: blur(4px);
-  color: #cbd5e1;
-  font-size: 10px;
+  top: 4px;
+  left: 4px;
+  background: rgba(8, 14, 26, 0.68);
+  color: rgba(241, 245, 249, 0.92);
+  font-size: 9.5px;
   font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   letter-spacing: 0.2px;
   z-index: 2;
+  line-height: 1.35;
 }
 
 .agy-wp-badge.badge-video {
-  background: rgba(8, 14, 26, 0.78) !important;
-  color: #67dce7 !important;
+  background: rgba(8, 18, 30, 0.74) !important;
+  color: #6ee7b7 !important;
   font-weight: 600 !important;
-  border: 1px solid rgba(103, 220, 231, 0.35) !important;
+  border: 1px solid rgba(110, 231, 183, 0.30) !important;
 }
 
 .agy-wp-overlay {
@@ -1938,30 +2115,40 @@
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 16px 6px 4px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+  padding: 18px 5px 4px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.42) 55%, transparent 100%);
   pointer-events: none;
   z-index: 2;
 }
 
 .agy-wp-title {
   display: block;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
-/* 声音控制面板 */
+/* 底部常驻声音 + 画面微调入口 (对齐图1贴底布局，透底与左侧栏完全一致) */
+.agy-drawer-footer {
+  flex-shrink: 0;
+  padding: 10px 14px 12px 14px;
+  border-top: 1px solid var(--we-sidebar-border, rgba(255, 255, 255, 0.08));
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
 .agy-sound-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 12px;
+  gap: 8px;
+  border-top: none;
+  padding-top: 0;
 }
 
 .agy-section-title {
@@ -1979,7 +2166,7 @@
 .agy-slider-label {
   width: 90px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--we-sidebar-muted, #cbd5e1);
   flex-shrink: 0;
 }
 
@@ -2011,7 +2198,7 @@
 }
 
 .agy-value-badge {
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 2px 10px;
@@ -2108,7 +2295,7 @@
   flex-direction: column;
   gap: 11px;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--we-sidebar-border, rgba(255, 255, 255, 0.08));
   border-radius: 10px;
   padding: 12px 14px;
 }
@@ -2201,7 +2388,7 @@
 
 .agy-text-input {
   width: 100%;
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 7px 12px;
@@ -2343,7 +2530,6 @@
       mascot = document.createElement('div');
       mascot.id = 'agy-mascot-avatar';
       mascot.className = 'agy-mascot-badge';
-      mascot.title = '🌸 动态壁纸控制台 (点击呼出)';
       mascot.innerHTML = `
         <svg viewBox="0 0 36 36" width="22" height="22">
           <defs>
@@ -2357,50 +2543,58 @@
           <path d="M18 7 L20.5 14.5 L28 17 L20.5 19.5 L18 27 L15.5 19.5 L8 17 L15.5 14.5 Z" fill="#ffffff"/>
           <circle cx="18" cy="17" r="2.5" fill="#38bdf8"/>
         </svg>
+        <span class="agy-kbd-tooltip" id="agy-mascot-tooltip"><span>展开侧边栏</span><kbd>Ctrl + Alt + B</kbd></span>
       `;
       mascot.addEventListener('click', toggleModal);
       document.body.appendChild(mascot);
     }
 
-    // 模态弹窗
+    // 右侧推挤停靠式液态玻璃壁纸侧边栏 (1:1 复刻 DSH 侧边栏与顶栏控制组)
     let modal = document.getElementById('agy-we-modal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'agy-we-modal';
       modal.innerHTML = `
+        <div class="agy-drawer-resizer" id="agy-drawer-resizer" title="拖动调整侧边栏宽度"></div>
         <div class="agy-modal-window">
-          <!-- 1. Window 标题栏 -->
+          <!-- 1. 顶部极简页签栏 -->
           <div class="agy-win-titlebar">
             <div class="agy-win-tabs">
               <div class="agy-win-tab">
-                <span>壁纸控制台</span>
-                <span class="agy-win-tab-close" id="agy-btn-close-tab" title="关闭窗口">✕</span>
-              </div>
-            </div>
-            <div class="agy-win-mascot">
-              <div class="agy-mascot-badge" title="水神芙宁娜 · Mascot">
-                <svg viewBox="0 0 36 36" width="24" height="24">
-                  <defs>
-                    <linearGradient id="modalMGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#38bdf8"/>
-                      <stop offset="50%" stop-color="#818cf8"/>
-                      <stop offset="100%" stop-color="#c084fc"/>
-                    </linearGradient>
-                  </defs>
-                  <circle cx="18" cy="18" r="16" fill="url(#modalMGrad)" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/>
-                  <path d="M18 7 L20.5 14.5 L28 17 L20.5 19.5 L18 27 L15.5 19.5 L8 17 L15.5 14.5 Z" fill="#ffffff"/>
-                  <circle cx="18" cy="17" r="2.5" fill="#38bdf8"/>
-                </svg>
+                <span>壁纸</span>
+                <span class="agy-win-tab-close" id="agy-btn-close-tab" title="收起侧边栏">✕</span>
               </div>
             </div>
             <div class="agy-win-actions">
               <span class="agy-save-toast" id="agy-save-toast">✓ 已保存</span>
-              <button class="agy-win-btn" id="agy-btn-modal-close" title="关闭窗口">✕</button>
+              <button class="agy-win-btn" id="agy-btn-split-width" aria-label="切换宽窄分栏">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2.5" width="12" height="11" rx="1.6"/>
+                  <line x1="8" y1="2.5" x2="8" y2="13.5"/>
+                </svg>
+                <span class="agy-kbd-tooltip" id="agy-tip-split"><span>对半宽栏模式</span></span>
+              </button>
+              <button class="agy-win-btn" id="agy-btn-expand-full" aria-label="全屏浏览壁纸">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5.5 2.5H3.5a1 1 0 0 0-1 1v2"/>
+                  <path d="M10.5 2.5h2a1 1 0 0 1 1 1v2"/>
+                  <path d="M5.5 13.5H3.5a1 1 0 0 1-1-1v-2"/>
+                  <path d="M10.5 13.5h2a1 1 0 0 0 1-1v-2"/>
+                </svg>
+                <span class="agy-kbd-tooltip" id="agy-tip-expand"><span>全屏浏览壁纸</span></span>
+              </button>
+              <button class="agy-win-btn active" id="agy-btn-modal-close" aria-label="收起侧边栏">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2.5" width="12" height="11" rx="1.6"/>
+                  <line x1="10.5" y1="2.5" x2="10.5" y2="13.5"/>
+                </svg>
+                <span class="agy-kbd-tooltip" id="agy-tip-collapse"><span>收起侧边栏</span><kbd>Ctrl + Alt + B</kbd></span>
+              </button>
             </div>
           </div>
 
-          <div class="agy-modal-body">
-            <!-- 2. 当前壁纸状态卡片 -->
+          <!-- 2. 固定顶部控区：当前壁纸 + 快捷轮播 + 三段主导航 -->
+          <div class="agy-drawer-header">
             <div class="agy-current-card">
               <img class="agy-current-avatar" id="agy-cur-avatar" src="${SERVER_URL}/media/preview/3225111901" alt="preview" />
               <div class="agy-current-info">
@@ -2409,19 +2603,41 @@
               </div>
               <div class="agy-current-actions">
                 <button class="agy-btn-action" id="agy-action-pause">暂停</button>
-                <button class="agy-btn-action" id="agy-we-btn-props" title="画面微调">画面</button>
                 <button class="agy-btn-action" id="agy-action-refresh">刷新</button>
                 <button class="agy-btn-action" id="agy-action-clear">重置</button>
               </div>
             </div>
 
-            <!-- 3. 三段式主导航 [壁纸] [外观] [播放] -->
+            <div class="agy-playlist-box">
+              <div class="agy-playlist-row">
+                <div class="agy-playlist-select-wrap">
+                  <select class="agy-playlist-select" id="agy-playlist-select">
+                    <option value="all">全部壁纸轮播</option>
+                    <option value="video">仅动态视频轮播</option>
+                    <option value="scene">仅交互场景 / 网页</option>
+                  </select>
+                </div>
+                <button class="agy-btn-action" id="agy-action-next">下一张</button>
+              </div>
+              <div class="agy-autorotate-row">
+                <div>
+                  <div class="agy-autorotate-title">自动轮播</div>
+                  <div class="agy-autorotate-hint">按当前轮播范围与间隔自动切换下一张</div>
+                </div>
+                <div class="agy-toggle" id="agy-autorotate-toggle">
+                  <div class="agy-toggle-thumb"></div>
+                </div>
+              </div>
+            </div>
+
             <div class="agy-main-tabs">
               <div class="agy-tab-item active" data-tab="wallpapers">壁纸</div>
               <div class="agy-tab-item" data-tab="appearance">外观</div>
               <div class="agy-tab-item" data-tab="playback">播放</div>
             </div>
+          </div>
 
+          <div class="agy-modal-body">
             <!-- 4. 标签页 1: 壁纸库 -->
             <div class="agy-tab-panel active" id="agy-panel-wallpapers">
               <div class="agy-search-filter-row">
@@ -2430,44 +2646,29 @@
                 </div>
                 <div class="agy-filter-dropdowns">
                   <select class="agy-dropdown-select" id="agy-filter-type">
-                    <option value="all">全部类型</option>
+                    <option value="all">类型</option>
                     <option value="scene">场景</option>
                     <option value="video">视频</option>
                     <option value="web">网页</option>
                   </select>
                   <select class="agy-dropdown-select" id="agy-filter-sort">
-                    <option value="default">默认排序</option>
-                    <option value="title">按名称排序</option>
-                    <option value="mtime">最新添加</option>
+                    <option value="default">排序</option>
+                    <option value="title">按名称</option>
+                    <option value="mtime">最新</option>
                   </select>
                 </div>
+              </div>
+
+              <div class="agy-view-row">
                 <div class="agy-view-toggle">
                   <div class="agy-view-btn" data-mode="list">列表</div>
                   <div class="agy-view-btn active" data-mode="card">卡片</div>
                 </div>
+                <span class="agy-wp-count" id="agy-wp-count"></span>
               </div>
 
-              <!-- 4 列壁纸卡片网格 -->
+              <!-- 4 列近正方形高密度壁纸卡片网格 -->
               <div class="agy-cards-grid" id="agy-cards-grid"></div>
-
-              <!-- 声音控制面板 -->
-              <div class="agy-sound-section">
-                <div class="agy-section-title">声音</div>
-                <div class="agy-slider-row">
-                  <span class="agy-slider-label">音量</span>
-                  <input type="range" class="agy-cyan-slider" id="agy-slider-volume" min="0" max="100" value="0" />
-                  <span class="agy-value-badge" id="agy-badge-volume">0 %</span>
-                </div>
-                <div class="agy-track-row">
-                  <div>
-                    <div class="agy-track-title">壁纸音轨</div>
-                    <div class="agy-track-hint">关闭=静音 (保留音量数值) · 开启时音量 0 自动 50%</div>
-                  </div>
-                  <div class="agy-toggle" id="agy-track-toggle">
-                    <div class="agy-toggle-thumb"></div>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <!-- 5. 标签页 2: 外观 - 玻璃 UI 与细节设置 -->
@@ -2553,7 +2754,7 @@
                   <div class="agy-track-row">
                     <div>
                       <div class="agy-track-title">左侧栏液态玻璃</div>
-                      <div class="agy-track-hint">左侧栏跟随玻璃配方（玻璃颜色 / 透明度 / 雾化 / 边框）</div>
+                      <div class="agy-track-hint">左侧栏与右侧壁纸面板同步跟随玻璃配方（颜色 / 透明度 / 雾化 / 边框 / 圆角）</div>
                     </div>
                     <div class="agy-toggle active" id="agy-toggle-left-bar">
                       <div class="agy-toggle-thumb"></div>
@@ -2679,31 +2880,10 @@
 
                 <div class="agy-sub-card">
                   <div class="agy-sec-header">
-                    <div class="agy-sec-title">轮播与切换</div>
+                    <div class="agy-sec-title">轮播间隔</div>
                   </div>
-                  <div class="agy-playlist-row">
-                    <div class="agy-playlist-select-wrap">
-                      <select class="agy-playlist-select" id="agy-playlist-select">
-                        <option value="all">全部壁纸循环</option>
-                        <option value="video">仅动态视频</option>
-                        <option value="scene">仅交互场景 / 网页</option>
-                      </select>
-                    </div>
-                    <button class="agy-btn-action" id="agy-action-next">下一张</button>
-                  </div>
-
-                  <div class="agy-autorotate-row">
-                    <div>
-                      <div class="agy-autorotate-title">自动轮播</div>
-                      <div class="agy-autorotate-hint">按所选列表与间隔自动切换下一张壁纸</div>
-                    </div>
-                    <div class="agy-toggle" id="agy-autorotate-toggle">
-                      <div class="agy-toggle-thumb"></div>
-                    </div>
-                  </div>
-
                   <div class="agy-segmented-block">
-                    <div class="agy-seg-title">轮播间隔</div>
+                    <div class="agy-seg-hint">顶部快捷条可直接选择轮播范围、切下一张与开关自动轮播</div>
                     <div class="agy-segmented-group" id="agy-seg-interval">
                       <div class="agy-seg-btn" data-val="5">5 分钟</div>
                       <div class="agy-seg-btn active" data-val="15">15 分钟</div>
@@ -2716,6 +2896,28 @@
             </div>
 
           </div>
+
+          <!-- 8. 底部贴底常驻：声音控制 + 通栏画面微调/壁纸引擎设置入口 -->
+          <div class="agy-drawer-footer">
+            <div class="agy-sound-section">
+              <div class="agy-section-title">声音</div>
+              <div class="agy-slider-row">
+                <span class="agy-slider-label" style="width: 44px;">音量</span>
+                <input type="range" class="agy-cyan-slider" id="agy-slider-volume" min="0" max="100" value="0" />
+                <span class="agy-value-badge" id="agy-badge-volume">0 %</span>
+              </div>
+              <div class="agy-track-row">
+                <div>
+                  <div class="agy-track-title">壁纸音轨</div>
+                  <div class="agy-track-hint">关闭=静音 (保留音量数值) · 开启时音量 0 自动 50%</div>
+                </div>
+                <div class="agy-toggle" id="agy-track-toggle">
+                  <div class="agy-toggle-thumb"></div>
+                </div>
+              </div>
+            </div>
+            <button class="agy-btn-footer" id="agy-we-btn-props" title="打开画面微调参数">壁纸引擎设置 ›</button>
+          </div>
         </div>
       `;
       document.body.appendChild(modal);
@@ -2726,18 +2928,98 @@
     return true;
   }
 
-  // 3. 模态开关
+  // 3. 推挤式右侧停靠侧边栏状态与宽度控制
+  const DRAWER_WIDTH_KEY = 'agy_we_drawer_width';
+  const DRAWER_OPEN_KEY = 'agy_we_drawer_open';
+  const DEFAULT_DRAWER_WIDTH = 468;
+
+  function getSavedDrawerWidth() {
+    try {
+      const n = Number(localStorage.getItem(DRAWER_WIDTH_KEY));
+      if (Number.isFinite(n) && n >= 340 && n <= 820) return Math.round(n);
+    } catch (_) {}
+    return DEFAULT_DRAWER_WIDTH;
+  }
+
+  function applyDrawerLayoutVars() {
+    const root = document.documentElement;
+    if (!root) return;
+    const leftNav = document.querySelector('[role="navigation"][aria-label="侧边栏"], [role="navigation"][aria-label="Sidebar"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar');
+    const leftW = leftNav ? Math.round(leftNav.getBoundingClientRect().width) : 0;
+    root.style.setProperty('--we-left-sidebar-w', `${leftW}px`);
+
+    const availW = Math.max(360, window.innerWidth - leftW);
+    const desiredW = state.drawerWideMode
+      ? Math.max(468, Math.round(availW * 0.5))
+      : (Number(state.drawerWidth) || getSavedDrawerWidth());
+    const maxSafeW = Math.max(340, Math.min(780, Math.round(availW * 0.62)));
+    const clampedW = Math.max(340, Math.min(maxSafeW, desiredW));
+    root.style.setProperty('--we-sidebar-dock-w', `${clampedW}px`);
+
+    const splitBtn = document.getElementById('agy-btn-split-width');
+    const tipSplit = document.getElementById('agy-tip-split');
+    if (splitBtn) splitBtn.classList.toggle('active', !!state.drawerWideMode && !state.drawerExpanded);
+    if (tipSplit) tipSplit.innerHTML = `<span>${state.drawerWideMode ? '恢复标准侧栏' : '对半宽栏模式'}</span>`;
+
+    const expandBtn = document.getElementById('agy-btn-expand-full');
+    const tipExpand = document.getElementById('agy-tip-expand');
+    if (expandBtn) expandBtn.classList.toggle('active', !!state.drawerExpanded);
+    if (tipExpand) tipExpand.innerHTML = `<span>${state.drawerExpanded ? '还原侧边栏' : '全屏浏览壁纸'}</span>`;
+
+    const collapseBtn = document.getElementById('agy-btn-modal-close');
+    if (collapseBtn) collapseBtn.classList.toggle('active', !!state.modalOpen && !state.drawerExpanded);
+
+    const mascotTip = document.getElementById('agy-mascot-tooltip');
+    if (mascotTip) {
+      mascotTip.innerHTML = `<span>${state.modalOpen ? '收起侧边栏' : '展开侧边栏'}</span><kbd>Ctrl + Alt + B</kbd>`;
+    }
+  }
+
+  function setDrawerOpen(nextOpen, persist = true) {
+    const modal = document.getElementById('agy-we-modal');
+    if (!modal) return;
+    state.modalOpen = !!nextOpen;
+    if (!state.modalOpen) {
+      state.drawerExpanded = false;
+    }
+    modal.classList.toggle('visible', state.modalOpen);
+    document.body.classList.toggle('agy-we-sidebar-open', state.modalOpen && !state.drawerExpanded);
+    document.body.classList.toggle('agy-we-sidebar-expanded', state.modalOpen && !!state.drawerExpanded);
+    applyDrawerLayoutVars();
+
+    if (state.modalOpen) {
+      syncAppearanceControls();
+      renderCards();
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(DRAWER_OPEN_KEY, state.modalOpen ? '1' : '0');
+      } catch (_) {}
+    }
+  }
+
   function toggleModal() {
     const modal = document.getElementById('agy-we-modal');
     if (!modal) return;
-    state.modalOpen = !state.modalOpen;
-    if (state.modalOpen) {
-      modal.classList.add('visible');
-      syncAppearanceControls();
-      renderCards();
-    } else {
-      modal.classList.remove('visible');
-    }
+    const isCurrentlyVisible = modal.classList.contains('visible');
+    setDrawerOpen(!isCurrentlyVisible, true);
+  }
+
+  function toggleDrawerWideMode() {
+    if (!state.modalOpen) setDrawerOpen(true, true);
+    state.drawerExpanded = false;
+    state.drawerWideMode = !state.drawerWideMode;
+    document.body.classList.add('agy-we-sidebar-open');
+    document.body.classList.remove('agy-we-sidebar-expanded');
+    applyDrawerLayoutVars();
+  }
+
+  function toggleDrawerExpanded() {
+    if (!state.modalOpen) setDrawerOpen(true, true);
+    state.drawerExpanded = !state.drawerExpanded;
+    document.body.classList.toggle('agy-we-sidebar-open', !state.drawerExpanded);
+    document.body.classList.toggle('agy-we-sidebar-expanded', !!state.drawerExpanded);
+    applyDrawerLayoutVars();
   }
 
   // 4. 标签页与壁纸属性视图切换
@@ -2745,7 +3027,10 @@
     state.currentTab = tabKey;
     state.isPropsView = false;
     const propsBtn = document.getElementById('agy-we-btn-props');
-    if (propsBtn) propsBtn.classList.remove('active');
+    if (propsBtn) {
+      propsBtn.classList.remove('active');
+      propsBtn.textContent = '壁纸引擎设置 ›';
+    }
 
     document.querySelectorAll('.agy-main-tabs .agy-tab-item').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
@@ -2765,7 +3050,10 @@
   function togglePropsView() {
     state.isPropsView = !state.isPropsView;
     const propsBtn = document.getElementById('agy-we-btn-props');
-    if (propsBtn) propsBtn.classList.toggle('active', state.isPropsView);
+    if (propsBtn) {
+      propsBtn.classList.toggle('active', state.isPropsView);
+      propsBtn.textContent = state.isPropsView ? '‹ 返回壁纸列表' : '壁纸引擎设置 ›';
+    }
 
     const pWp = document.getElementById('agy-panel-wallpapers');
     const pApp = document.getElementById('agy-panel-appearance');
@@ -3188,7 +3476,7 @@
     const userB = (isDefaultTint || isBrightTint) ? 46 : Math.min(92, Math.round(safeB * 1.35));
 
     const opRatio = glassOpacity / 100;
-    const sidebarFloor = effectiveBoost > 0 ? +(0.58 + effectiveBoost * 0.12).toFixed(3) : (isBrightTint ? 0.42 : 0);
+    const sidebarFloor = effectiveBoost > 0 ? +(0.46 + effectiveBoost * 0.16).toFixed(3) : 0;
     const topbarFloor = effectiveBoost > 0 ? +(0.24 + effectiveBoost * 0.10).toFixed(3) : 0;
     const aiFloor = effectiveBoost > 0 ? +(0.68 + effectiveBoost * 0.10).toFixed(3) : 0.62;
 
@@ -3335,6 +3623,9 @@
     root.style.setProperty('--we-settings-card-bg', `rgba(${settingsCardR}, ${settingsCardG}, ${settingsCardB}, 0.52)`);
     root.style.setProperty('--we-settings-border', `rgba(103, 220, 231, ${settingsBorderAlpha})`);
     root.style.setProperty('--we-settings-filter', settingsFilter);
+    // 右侧壁纸抽屉 1:1 同步左侧栏玻璃配方，取消独立透明度下限与边框色差
+    root.style.setProperty('--we-drawer-bg', sidebarBg);
+    root.style.setProperty('--we-drawer-border', sidebarBorder);
   }
 
   function syncAppearanceControls() {
@@ -3453,6 +3744,20 @@
 
     const radiusSel = document.getElementById('agy-select-sidebar-radius');
     if (radiusSel) radiusSel.value = state.config.sidebarRadius || APPEARANCE_DEFAULTS.sidebarRadius;
+
+    // 同步当前播放壁纸头图、标题与状态
+    const activeWp = (state.wallpapers || []).find(w => String(w.id) === String(state.config.activeId));
+    if (activeWp) {
+      const av = document.getElementById('agy-cur-avatar');
+      const ti = document.getElementById('agy-cur-title');
+      const su = document.getElementById('agy-cur-sub');
+      if (av && activeWp.previewUrl) av.src = `${SERVER_URL}${activeWp.previewUrl}`;
+      if (ti) ti.textContent = activeWp.title || String(activeWp.id);
+      if (su) {
+        const modeTxt = activeWp.hasVideo ? '视频 · 硬件解码' : (activeWp.isWeb ? '网页 · 沙箱渲染' : '场景 · 实时渲染');
+        su.textContent = `${modeTxt} · ${state.manualPaused ? '已暂停' : '播放中'}`;
+      }
+    }
   }
 
   // 5. 事件绑定
@@ -3462,9 +3767,78 @@
 
     document.getElementById('agy-btn-modal-close').addEventListener('click', toggleModal);
     document.getElementById('agy-btn-close-tab').addEventListener('click', toggleModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) toggleModal();
-    });
+    const splitWidthBtn = document.getElementById('agy-btn-split-width');
+    if (splitWidthBtn) splitWidthBtn.addEventListener('click', toggleDrawerWideMode);
+    const expandFullBtn = document.getElementById('agy-btn-expand-full');
+    if (expandFullBtn) expandFullBtn.addEventListener('click', toggleDrawerExpanded);
+
+    // 左边缘拖拽调整侧边栏宽度
+    const resizer = document.getElementById('agy-drawer-resizer');
+    if (resizer) {
+      resizer.addEventListener('mousedown', (ev) => {
+        if (ev.button !== 0 || state.drawerExpanded) return;
+        ev.preventDefault();
+        state.drawerWideMode = false;
+        document.body.classList.add('agy-we-sidebar-resizing');
+        const onMove = (moveEv) => {
+          const leftNav = document.querySelector('[role="navigation"][aria-label="侧边栏"], [role="navigation"][aria-label="Sidebar"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar');
+          const leftW = leftNav ? Math.round(leftNav.getBoundingClientRect().width) : 0;
+          const maxSafeW = Math.max(360, Math.min(780, Math.round((window.innerWidth - leftW) * 0.62)));
+          const nextW = Math.max(340, Math.min(maxSafeW, Math.round(window.innerWidth - moveEv.clientX)));
+          state.drawerWidth = nextW;
+          document.documentElement.style.setProperty('--we-sidebar-dock-w', `${nextW}px`);
+        };
+        const onUp = () => {
+          document.body.classList.remove('agy-we-sidebar-resizing');
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          if (Number.isFinite(state.drawerWidth)) {
+            try { localStorage.setItem(DRAWER_WIDTH_KEY, String(state.drawerWidth)); } catch (_) {}
+          }
+          applyDrawerLayoutVars();
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+    }
+
+    // 窗口缩放时自适应推挤宽度
+    if (!window.__AGY_WE_RESIZE_BOUND__) {
+      window.__AGY_WE_RESIZE_BOUND__ = true;
+      window.addEventListener('resize', () => {
+        if (window.__AGY_WE_APPLY_LAYOUT__) window.__AGY_WE_APPLY_LAYOUT__();
+      });
+    }
+    window.__AGY_WE_APPLY_LAYOUT__ = applyDrawerLayoutVars;
+    window.__AGY_WE_TOGGLE_SIDEBAR__ = toggleModal;
+    // 兼容历史热注入留下的 Escape 监听：停靠态按 Esc 仅退出全屏，不误关常驻侧边栏
+    window.__AGY_WE_TOGGLE__ = () => {
+      if (state.drawerExpanded) {
+        toggleDrawerExpanded();
+      } else if (window.__AGY_WE_ALLOW_LEGACY_TOGGLE__) {
+        toggleModal();
+      }
+    };
+    if (!window.__AGY_WE_ESC_BOUND__) {
+      window.__AGY_WE_ESC_BOUND__ = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && window.__AGY_WE_STATE__?.drawerExpanded && window.__AGY_WE_TOGGLE__) {
+          window.__AGY_WE_TOGGLE__();
+        }
+      });
+    }
+
+    // 恢复上次宽度与开关状态（不覆盖当前正在打开的态）
+    if (!Number.isFinite(state.drawerWidth)) {
+      state.drawerWidth = getSavedDrawerWidth();
+    }
+    applyDrawerLayoutVars();
+    try {
+      const savedOpen = localStorage.getItem(DRAWER_OPEN_KEY);
+      if (savedOpen === '1' || state.modalOpen) {
+        setDrawerOpen(true, false);
+      }
+    } catch (_) {}
 
     // 标签页点击
     modal.querySelectorAll('.agy-main-tabs .agy-tab-item').forEach(btn => {
@@ -3745,12 +4119,18 @@
 
     syncAppearanceControls();
 
-    // 全局快捷键 Alt+W 唤醒
-    window.addEventListener('keydown', (e) => {
-      if (e.altKey && (e.key === 'w' || e.key === 'W')) {
-        toggleModal();
-      }
-    });
+    // 全局快捷键 Ctrl+Alt+B（与截图同款）+ Alt+W 唤醒侧边栏（热注入去重保护，零双触发）
+    if (!window.__AGY_WE_CTRLALTB_BOUND__) {
+      window.__AGY_WE_CTRLALTB_BOUND__ = true;
+      window.addEventListener('keydown', (e) => {
+        const isCtrlAltB = e.ctrlKey && e.altKey && (e.key === 'b' || e.key === 'B' || e.code === 'KeyB');
+        const isAltW = e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'w' || e.key === 'W');
+        if ((isCtrlAltB || isAltW) && window.__AGY_WE_TOGGLE_SIDEBAR__) {
+          e.preventDefault();
+          window.__AGY_WE_TOGGLE_SIDEBAR__();
+        }
+      });
+    }
   }
 
   // 6. 拉取壁纸清单（基于 updatedAt 时间戳合并，绝不用服务端旧配置覆盖本地较新配置）
@@ -3839,6 +4219,9 @@
     } else if (sortBy === 'mtime') {
       filtered.sort((a, b) => (Number(b.mtime) || 0) - (Number(a.mtime) || 0));
     }
+
+    const countEl = document.getElementById('agy-wp-count');
+    if (countEl) countEl.textContent = `${filtered.length} 项`;
 
     grid.innerHTML = filtered.map(w => {
       const isAct = String(w.id) === String(state.config.activeId);
