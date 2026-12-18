@@ -48,6 +48,9 @@ const os = require('os');
 const { execFileSync, spawn } = require('child_process');
 
 const PORT = 43196;
+const { pipeline: _streamPipeline } = require('stream');
+// EMFILE fix: pipeline destroys the read stream when the client aborts, releasing the fd
+function pipeSafe(src, res) { _streamPipeline(src, res, () => {}); }
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 const WEBWALLGL_DIR = path.join(__dirname, 'webwallgl');
 
@@ -65,10 +68,11 @@ let userConfig = {
   playlistMode: 'all',
   playbackRate: 1.0,
   fit: 'cover',
-  saturate: 115,
-  saturation: 115,
-  contrast: 110,
-  brightness: 95,
+  saturate: 100,
+  saturation: 100,
+  contrast: 100,
+  brightness: 100,
+  sceneFps: 30,
   posX: 50,
   posY: 50,
   scale: 100,
@@ -101,7 +105,9 @@ try {
 
 function saveConfig() {
   try {
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(userConfig, null, 2), 'utf-8');
+    const _tmp = CONFIG_FILE + '.tmp';
+    fs.writeFileSync(_tmp, JSON.stringify(userConfig, null, 2), 'utf-8');
+    fs.renameSync(_tmp, CONFIG_FILE);
   } catch (e) {
     console.error('[Config] Failed to save config:', e);
   }
@@ -178,9 +184,196 @@ function detectSteamPaths() {
   return _cachedSteamPaths;
 }
 
-// 扫描所有已安装壁纸
+// 扫描所有已安装壁纸（含内存路径缓存 + GIF 静态首帧缩略图 LRU，消除高并发扫盘与 EMFILE）
 let wallpaperInventory = [];
 let lastScanTime = 0;
+const mediaPathCache = new Map();
+const gifThumbCache = new Map();
+const GIF_THUMB_CACHE_MAX = 96;
+
+function getImageDimensionsQuick(filePath) {
+  let fd = null;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(32);
+    fs.readSync(fd, buf, 0, 32, 0);
+    if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46) {
+      return { w: buf.readUInt16LE(6), h: buf.readUInt16LE(8) };
+    }
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {
+      return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    }
+  } catch (_) {} finally {
+    if (fd !== null) {
+      try { fs.closeSync(fd); } catch (_) {}
+    }
+  }
+  return { w: 0, h: 0 };
+}
+
+// 纯 JS GIF87a/89a 首帧静态裁剪器：剥离第 2 帧起的动画块与循环扩展，将 ~1MB 动图压成 ~25KB 单帧静态图
+function extractGifFirstFrame(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 24) return buf;
+  if (buf[0] !== 0x47 || buf[1] !== 0x49 || buf[2] !== 0x46) return buf; // 'GIF'
+  try {
+    let pos = 13; // 6B header + 7B logical screen descriptor
+    const packed = buf[10];
+    if (packed & 0x80) {
+      pos += 3 * (1 << ((packed & 0x07) + 1));
+    }
+    if (pos >= buf.length) return buf;
+    const headerEnd = pos;
+
+    const skipSubBlocks = (start) => {
+      let p = start;
+      while (p < buf.length) {
+        const len = buf[p++];
+        if (len === 0) return p;
+        p += len;
+      }
+      return -1;
+    };
+
+    let lastGce = null;
+    while (pos < buf.length) {
+      const intro = buf[pos];
+      if (intro === 0x21) { // Extension
+        if (pos + 2 >= buf.length) return buf;
+        const label = buf[pos + 1];
+        const nextPos = skipSubBlocks(pos + 2);
+        if (nextPos < 0) return buf;
+        if (label === 0xF9) {
+          lastGce = buf.subarray(pos, nextPos);
+        }
+        // 丢弃 Application Extension (NETSCAPE2.0 循环控制) 等非必需扩展
+        pos = nextPos;
+      } else if (intro === 0x2C) { // First Image Descriptor
+        if (pos + 10 >= buf.length) return buf;
+        const imgStart = pos;
+        const imgPacked = buf[pos + 9];
+        pos += 10;
+        if (imgPacked & 0x80) {
+          pos += 3 * (1 << ((imgPacked & 0x07) + 1));
+        }
+        if (pos >= buf.length) return buf;
+        pos += 1; // LZW Minimum Code Size
+        const imgEnd = skipSubBlocks(pos);
+        if (imgEnd < 0 || imgEnd > buf.length) return buf;
+        const parts = [buf.subarray(0, headerEnd)];
+        if (lastGce) parts.push(lastGce);
+        parts.push(buf.subarray(imgStart, imgEnd));
+        parts.push(Buffer.from([0x3B])); // GIF Trailer
+        const out = Buffer.concat(parts);
+        return out.length < buf.length ? out : buf;
+      } else if (intro === 0x3B) {
+        return buf;
+      } else {
+        return buf;
+      }
+    }
+  } catch (_) {}
+  return buf;
+}
+
+function resolveMediaPathsForDir(itemDir, meta) {
+  let files = [];
+  try {
+    files = fs.readdirSync(itemDir);
+  } catch (_) {
+    return { itemDir, previewPath: null, framePath: null, thumbPath: null, videoPath: null };
+  }
+
+  const type = String((meta && meta.type) || 'scene').toLowerCase();
+  const mainFile = (meta && meta.file) || '';
+  const mainFileAbs = mainFile ? path.join(itemDir, mainFile) : '';
+
+  // 1. 视频文件
+  let videoPath = null;
+  if ((type === 'video' || mainFile.toLowerCase().endsWith('.mp4') || mainFile.toLowerCase().endsWith('.webm')) && mainFileAbs && fs.existsSync(mainFileAbs)) {
+    videoPath = mainFileAbs;
+  } else {
+    const mp4 = files.find(f => {
+      const l = f.toLowerCase();
+      return l.endsWith('.mp4') || l.endsWith('.webm');
+    });
+    if (mp4) videoPath = path.join(itemDir, mp4);
+  }
+
+  // 2. 收集全部图片候选（零重复扫盘）
+  const candidates = [];
+  const seen = new Set();
+  const addCandidate = (absPath) => {
+    const key = absPath.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    try {
+      const sz = fs.statSync(absPath).size;
+      const lower = absPath.toLowerCase();
+      candidates.push({
+        path: absPath,
+        name: path.basename(absPath).toLowerCase(),
+        size: sz,
+        isStatic: !lower.endsWith('.gif'),
+      });
+    } catch (_) {}
+  };
+
+  for (const name of ['preview.jpg', 'preview.png', 'preview.webp', 'preview_static.jpg', 'preview.gif']) {
+    const p = path.join(itemDir, name);
+    if (fs.existsSync(p)) addCandidate(p);
+  }
+  for (const f of files) {
+    const l = f.toLowerCase();
+    if (l.endsWith('.jpg') || l.endsWith('.jpeg') || l.endsWith('.png') || l.endsWith('.webp') || l.endsWith('.gif')) {
+      addCandidate(path.join(itemDir, f));
+    }
+  }
+
+  let framePath = null;
+  let thumbPath = null;
+  let previewPath = null;
+
+  if (candidates.length > 0) {
+    if (candidates.length > 1) {
+      for (const c of candidates) {
+        const dim = getImageDimensionsQuick(c.path);
+        c.isThumbnail = (dim.w > 0 && dim.w <= 360) || (dim.h > 0 && dim.h <= 360);
+      }
+    } else {
+      candidates[0].isThumbnail = false;
+    }
+
+    const fullResStatic = candidates.filter(c => c.isStatic && !c.isThumbnail && c.size >= 80000).sort((a, b) => b.size - a.size)[0];
+    const fullResGif = candidates.filter(c => !c.isStatic && !c.isThumbnail && c.size >= 100000).sort((a, b) => b.size - a.size)[0];
+    const anyNonThumb = candidates.filter(c => !c.isThumbnail).sort((a, b) => b.size - a.size)[0];
+    const largest = [...candidates].sort((a, b) => b.size - a.size)[0];
+    framePath = (fullResStatic || fullResGif || anyNonThumb || largest).path;
+    previewPath = framePath;
+
+    const namedStatic = candidates.find(c => c.isStatic && (c.name === 'preview.jpg' || c.name === 'preview.webp' || c.name === 'preview.png' || c.name === 'preview_static.jpg'));
+    const smallStatic = candidates.filter(c => c.isStatic && c.size > 2048).sort((a, b) => a.size - b.size)[0];
+    const namedGif = candidates.find(c => !c.isStatic && c.name === 'preview.gif');
+    thumbPath = (namedStatic || smallStatic || namedGif || largest).path;
+  }
+
+  return { itemDir, previewPath, framePath, thumbPath, videoPath };
+}
+
+function getCachedMediaPaths(id) {
+  const cached = mediaPathCache.get(String(id));
+  if (cached) return cached;
+  const { workshopRoot } = detectSteamPaths();
+  if (!workshopRoot) return null;
+  const itemDir = path.join(workshopRoot, String(id));
+  if (!fs.existsSync(itemDir)) return null;
+  let meta = null;
+  try {
+    meta = JSON.parse(fs.readFileSync(path.join(itemDir, 'project.json'), 'utf-8'));
+  } catch (_) {}
+  const resolved = resolveMediaPathsForDir(itemDir, meta);
+  mediaPathCache.set(String(id), resolved);
+  return resolved;
+}
 
 function scanWallpapers() {
   const { weAppRoot, workshopRoot } = detectSteamPaths();
@@ -188,6 +381,7 @@ function scanWallpapers() {
     return { weAppRoot, workshopRoot, count: 0, items: [] };
   }
 
+  mediaPathCache.clear();
   const items = [];
   try {
     const dirs = fs.readdirSync(workshopRoot);
@@ -206,36 +400,13 @@ function scanWallpapers() {
         const type = (meta.type || 'scene').toLowerCase();
         const title = meta.title || `Wallpaper ${id}`;
         const file = meta.file || '';
-        const preview = meta.preview || '';
 
-        // 检查实际文件是否存在
+        const resolved = resolveMediaPathsForDir(itemDir, meta);
+        mediaPathCache.set(String(id), resolved);
+
         let mainFileAbs = file ? path.join(itemDir, file) : '';
-        let previewFileAbs = preview ? path.join(itemDir, preview) : '';
-
-        // 智能探测预览图 fallback (超清原画优先)
-        if (!previewFileAbs || !fs.existsSync(previewFileAbs)) {
-          for (const cand of ['preview.jpg', 'preview.png', 'preview.webp', 'preview_static.jpg', 'preview.gif']) {
-            const p = path.join(itemDir, cand);
-            if (fs.existsSync(p)) {
-              previewFileAbs = p;
-              break;
-            }
-          }
-        }
-
-        // 智能探测视频文件（部分 scene 壁纸内含 mp4）
-        let videoFileAbs = '';
-        if (type === 'video' && mainFileAbs && fs.existsSync(mainFileAbs)) {
-          videoFileAbs = mainFileAbs;
-        } else {
-          try {
-            const files = fs.readdirSync(itemDir);
-            const mp4 = files.find(f => f.toLowerCase().endsWith('.mp4'));
-            if (mp4) {
-              videoFileAbs = path.join(itemDir, mp4);
-            }
-          } catch (e) {}
-        }
+        const previewFileAbs = resolved.previewPath || '';
+        const videoFileAbs = resolved.videoPath || '';
 
         // 检查 web 壁纸入口
         let isWeb = type === 'web' && mainFileAbs && fs.existsSync(mainFileAbs);
@@ -250,8 +421,8 @@ function scanWallpapers() {
             previewSize = fs.statSync(previewFileAbs).size;
           }
         } catch(e) {}
-        
-        const hasRealVideo = Boolean(videoFileAbs && fs.existsSync(videoFileAbs));
+
+        const hasRealVideo = Boolean(videoFileAbs);
         const effectiveType = hasRealVideo ? 'video' : (isWeb ? 'web' : type);
         const hasScenePkg = fs.existsSync(path.join(itemDir, 'scene.pkg'));
         const isLowRes = !hasRealVideo && !isWeb && !hasScenePkg && (previewSize > 0 && previewSize < 200000);
@@ -264,12 +435,13 @@ function scanWallpapers() {
           tags: meta.tags || [],
           file,
           preview: path.basename(previewFileAbs || 'preview.jpg'),
-          hasPreview: Boolean(previewFileAbs && fs.existsSync(previewFileAbs)),
+          hasPreview: Boolean(previewFileAbs),
           hasVideo: hasRealVideo,
           videoFileName: videoFileAbs ? path.basename(videoFileAbs) : '',
           isWeb,
           isLowRes,
           hasScenePkg,
+          thumbUrl: `/media/thumb/${id}`,
           previewUrl: `/media/preview/${id}`,
           frameUrl: `/media/frame/${id}`,
           videoUrl: hasRealVideo ? `/media/video/${id}` : null,
@@ -349,10 +521,11 @@ const server = http.createServer((req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
   const pathname = parsedUrl.pathname;
 
-  // 1. 获取清单接口
+  // 1. 获取清单接口（60s 缓存，支持 ?refresh=1 强制重扫，消除频繁全盘同步 I/O）
   if (pathname === '/api/inventory') {
     const now = Date.now();
-    if (now - lastScanTime > 10000 || wallpaperInventory.length === 0) {
+    const forceRefresh = parsedUrl.searchParams.get('refresh') === '1';
+    if (forceRefresh || now - lastScanTime > 60000 || wallpaperInventory.length === 0) {
       scanWallpapers();
     }
     const { weAppRoot, workshopRoot } = detectSteamPaths();
@@ -499,15 +672,16 @@ const server = http.createServer((req, res) => {
         'Content-Type': mime,
         'Cache-Control': 'public, max-age=86400',
       });
-      fs.createReadStream(mascotPath).pipe(res);
+      pipeSafe(fs.createReadStream(mascotPath), res);
       return;
     }
   }
 
-  // 5. 预览图与高质量场景帧分发 (/media/preview/:id 及 /media/frame/:id)
-  const previewMatch = /^\/media\/(?:preview|frame)\/(\d+)$/.exec(pathname);
+  // 5. 极速静态缩略图 (/media/thumb/:id) 与高清预览/场景帧 (/media/preview/:id, /media/frame/:id)
+  const previewMatch = /^\/media\/(thumb|preview|frame)\/(\d+)$/.exec(pathname);
   if (previewMatch) {
-    const id = previewMatch[1];
+    const kind = previewMatch[1];
+    const id = previewMatch[2];
     const { workshopRoot } = detectSteamPaths();
     if (!workshopRoot) {
       res.writeHead(404);
@@ -515,87 +689,12 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    const itemDir = path.join(workshopRoot, id);
-    let bestPath = null;
-    let bestSize = -1;
-
-    // 对标 DSH 高清优先策略：先搜集候选图片，优先选用分辨率/体积更高的高清原画
-    // 候选：preview.jpg, preview.png, preview.webp, preview_static.jpg, preview.gif
-    const candidates = [];
-    const directNames = ['preview.jpg', 'preview.png', 'preview.webp', 'preview_static.jpg', 'preview.gif'];
-    for (const name of directNames) {
-      const p = path.join(itemDir, name);
-      if (fs.existsSync(p)) {
-        try {
-          const sz = fs.statSync(p).size;
-          candidates.push({ path: p, size: sz, isStatic: !name.endsWith('.gif') });
-        } catch (_) {}
-      }
-    }
-
-    // 扫描目录下的其他图片
-    try {
-      const files = fs.readdirSync(itemDir);
-      for (const f of files) {
-        const lower = f.toLowerCase();
-        if (lower.endsWith('.jpg') || lower.endsWith('.png') || lower.endsWith('.webp') || lower.endsWith('.gif')) {
-          const p = path.join(itemDir, f);
-          if (!candidates.some(c => c.path === p)) {
-            try {
-              const sz = fs.statSync(p).size;
-              candidates.push({ path: p, size: sz, isStatic: !lower.endsWith('.gif') });
-            } catch (_) {}
-          }
-        }
-      }
-    } catch (_) {}
-
-    if (candidates.length > 0) {
-      // 辅助探测图像尺寸，杜绝将 256x256 / 160x160 缩略图当作全屏原画
-      function getImageDimensions(filePath) {
-        try {
-          const fd = fs.openSync(filePath, 'r');
-          const buf = Buffer.alloc(32);
-          fs.readSync(fd, buf, 0, 32, 0);
-          fs.closeSync(fd);
-          if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46) { // GIF
-            return { w: buf.readUInt16LE(6), h: buf.readUInt16LE(8) };
-          }
-          if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) { // PNG
-            return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-          }
-        } catch (_) {}
-        return { w: 0, h: 0 };
-      }
-
-      candidates.forEach(c => {
-        const dim = getImageDimensions(c.path);
-        c.dim = dim;
-        c.isThumbnail = (dim.w > 0 && dim.w <= 360) || (dim.h > 0 && dim.h <= 360);
-      });
-
-      // 策略：
-      // 1. 优先非缩略图的静态高清大图 (preview.jpg/png >= 100KB 且非小缩略图)
-      // 2. 其次非缩略图的较大动图
-      // 3. 否则选体积最大的任意可用图片
-      const fullResStatic = candidates.filter(c => c.isStatic && !c.isThumbnail && c.size >= 80000).sort((a, b) => b.size - a.size)[0];
-      const fullResGif = candidates.filter(c => !c.isStatic && !c.isThumbnail && c.size >= 100000).sort((a, b) => b.size - a.size)[0];
-      const anyNonThumb = candidates.filter(c => !c.isThumbnail).sort((a, b) => b.size - a.size)[0];
-
-      if (fullResStatic) {
-        bestPath = fullResStatic.path;
-      } else if (fullResGif) {
-        bestPath = fullResGif.path;
-      } else if (anyNonThumb) {
-        bestPath = anyNonThumb.path;
-      } else {
-        candidates.sort((a, b) => b.size - a.size);
-        bestPath = candidates[0].path;
-      }
-    }
+    const cached = getCachedMediaPaths(id);
+    const bestPath = cached
+      ? (kind === 'thumb' ? (cached.thumbPath || cached.previewPath) : (cached.framePath || cached.previewPath))
+      : null;
 
     if (!bestPath || !fs.existsSync(bestPath)) {
-      // 兜底返回一张柔和通透渐变 SVG，绝不 404，杜绝前端黑屏
       const fallbackSvg = Buffer.from(`
         <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
           <defs>
@@ -619,14 +718,43 @@ const server = http.createServer((req, res) => {
 
     const ext = path.extname(bestPath).toLowerCase();
     const contentType = MIME_MAP[ext] || 'application/octet-stream';
+
+    // /media/thumb/:id 遇到 GIF 动图时自动剥离为极速单帧静态 GIF（~25KB，0 动画定时器开销）
+    if (kind === 'thumb' && ext === '.gif') {
+      try {
+        let staticBuf = gifThumbCache.get(id);
+        if (!staticBuf) {
+          const rawBuf = fs.readFileSync(bestPath);
+          staticBuf = extractGifFirstFrame(rawBuf);
+          if (gifThumbCache.size >= GIF_THUMB_CACHE_MAX) {
+            const oldestKey = gifThumbCache.keys().next().value;
+            if (oldestKey !== undefined) gifThumbCache.delete(oldestKey);
+          }
+          gifThumbCache.set(id, staticBuf);
+        } else {
+          gifThumbCache.delete(id);
+          gifThumbCache.set(id, staticBuf);
+        }
+        res.writeHead(200, {
+          'Content-Type': 'image/gif',
+          'Content-Length': staticBuf.length,
+          'Cache-Control': 'public, max-age=86400, immutable',
+        });
+        res.end(staticBuf);
+        return;
+      } catch (e) {
+        // 失败则回落普通文件流
+      }
+    }
+
     try {
       const stat = fs.statSync(bestPath);
       res.writeHead(200, {
         'Content-Type': contentType,
         'Content-Length': stat.size,
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'public, max-age=86400, immutable',
       });
-      fs.createReadStream(bestPath).pipe(res);
+      pipeSafe(fs.createReadStream(bestPath), res);
     } catch (e) {
       res.writeHead(500);
       res.end('Error reading preview');
@@ -634,7 +762,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 6. 视频分段流式分发 (/media/video/:id，支持 HTTP 206 Range 请求)
+  // 6. 视频分段流式分发 (/media/video/:id，支持 HTTP 206 Range 请求 + 256KB 大缓冲顺序读)
   const videoMatch = /^\/media\/video\/(\d+)$/.exec(pathname);
   if (videoMatch) {
     const id = videoMatch[1];
@@ -645,24 +773,8 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    const itemDir = path.join(workshopRoot, id);
-    let videoPath = null;
-
-    try {
-      const proj = JSON.parse(fs.readFileSync(path.join(itemDir, 'project.json'), 'utf-8'));
-      if (proj.file && (proj.file.endsWith('.mp4') || proj.file.endsWith('.webm'))) {
-        const vp = path.join(itemDir, proj.file);
-        if (fs.existsSync(vp)) videoPath = vp;
-      }
-    } catch (e) {}
-
-    if (!videoPath) {
-      try {
-        const files = fs.readdirSync(itemDir);
-        const mp4 = files.find(f => f.toLowerCase().endsWith('.mp4'));
-        if (mp4) videoPath = path.join(itemDir, mp4);
-      } catch (e) {}
-    }
+    const cached = getCachedMediaPaths(id);
+    const videoPath = cached ? cached.videoPath : null;
 
     if (!videoPath || !fs.existsSync(videoPath)) {
       res.writeHead(404);
@@ -680,9 +792,14 @@ const server = http.createServer((req, res) => {
     if (range) {
       const parts = range.replace(/bytes=/, "").split("-");
       const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+      const end = parts[1] ? Math.min(fileSize - 1, parseInt(parts[1], 10)) : fileSize - 1;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= fileSize || end < start) {
+        res.writeHead(416, { 'Content-Range': `bytes */${fileSize}` });
+        res.end();
+        return;
+      }
       const chunkSize = (end - start) + 1;
-      const fileStream = fs.createReadStream(videoPath, { start, end });
+      const fileStream = fs.createReadStream(videoPath, { start, end, highWaterMark: 256 * 1024 });
 
       res.writeHead(206, {
         'Content-Range': `bytes ${start}-${end}/${fileSize}`,
@@ -691,7 +808,7 @@ const server = http.createServer((req, res) => {
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=31536000, immutable',
       });
-      fileStream.pipe(res);
+      pipeSafe(fileStream, res);
     } else {
       res.writeHead(200, {
         'Content-Length': fileSize,
@@ -699,7 +816,7 @@ const server = http.createServer((req, res) => {
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'public, max-age=31536000, immutable',
       });
-      fs.createReadStream(videoPath).pipe(res);
+      pipeSafe(fs.createReadStream(videoPath, { highWaterMark: 256 * 1024 }), res);
     }
     return;
   }
@@ -776,7 +893,7 @@ const server = http.createServer((req, res) => {
         'Content-Length': stat.size,
         'Cache-Control': 'public, max-age=3600',
       });
-      fs.createReadStream(filePath).pipe(res);
+      pipeSafe(fs.createReadStream(filePath), res);
     } catch (e) {
       res.writeHead(500);
       res.end('Error serving file');
@@ -806,7 +923,7 @@ const server = http.createServer((req, res) => {
         'Content-Length': stat.size,
         'Cache-Control': (ext === '.html' || ext === '.js') ? 'no-cache' : 'public, max-age=86400',
       });
-      fs.createReadStream(filePath).pipe(res);
+      pipeSafe(fs.createReadStream(filePath), res);
     } catch (e) {
       res.writeHead(500);
       res.end('Error serving WebWallGL resource');
@@ -858,7 +975,7 @@ const server = http.createServer((req, res) => {
         'Content-Length': chunkSize,
         'Content-Type': contentType,
       });
-      fileStream.pipe(res);
+      pipeSafe(fileStream, res);
     } else {
       res.writeHead(200, {
         'Content-Length': fileSize,
@@ -866,7 +983,7 @@ const server = http.createServer((req, res) => {
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'public, max-age=86400',
       });
-      fs.createReadStream(filePath).pipe(res);
+      pipeSafe(fs.createReadStream(filePath), res);
     }
     return;
   }
@@ -1071,6 +1188,17 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[Antigravity WE Bridge] Initial scan completed. Found ${wallpaperInventory.length} wallpapers.`);
   startUpdateAutoHealWatcher();
   setTimeout(() => triggerAutoHeal('startup'), 3000);
+  // 超轻量 NSIS 目录重建兜底：每 60s 仅做一次 statSync，解决更新删建 resources 致旧句柄失效
+  setInterval(() => {
+    try {
+      if (!fs.existsSync(AGY_APP_ASAR)) return;
+      const st = fs.statSync(AGY_APP_ASAR);
+      if (st.size > 3000000 && st.size < 25000000) {
+        startUpdateAutoHealWatcher();
+        triggerAutoHeal('nsis-recreate-guard');
+      }
+    } catch (_) {}
+  }, 60000).unref();
 });
 
 // 优雅退出处理

@@ -36,14 +36,15 @@
     playlistMode: 'all',
     fit: 'cover',
     playbackRate: 1.0,
+    sceneFps: 30,
     viewMode: 'card',
     sortBy: 'default',
   };
   const PROPS_DEFAULTS = {
     blur: 0,
-    brightness: 95,
-    contrast: 110,
-    saturation: 115,
+    brightness: 100,
+    contrast: 100,
+    saturation: 100,
     posX: 50,
     posY: 50,
     scale: 100,
@@ -122,7 +123,7 @@
       style.id = 'agy-we-style';
       document.head.appendChild(style);
     }
-    style.setAttribute('data-gw-build', 'v8-settings-glass');
+    style.setAttribute('data-gw-build', 'v9-perf-gpu');
 
     style.textContent = `
 
@@ -166,6 +167,7 @@
         --we-ai-border: rgba(103, 220, 231, 0.16);
         --we-ai-muted: rgba(203, 213, 225, 0.84);
         --we-composer-bg: rgba(10, 18, 32, 0.64);
+        --we-composer-filter: blur(6px);
         --we-composer-border: rgba(103, 220, 231, 0.24);
         --we-composer-sheen: rgba(255, 255, 255, 0.10);
         --we-user-bubble-bg: rgba(14, 28, 46, 0.74);
@@ -360,7 +362,7 @@
         background-color: transparent !important;
       }
 
-      /* === 3. 壁纸舞台背景容器与“上深下透”定向控光遮罩 === */
+      /* === 3. 壁纸舞台背景容器与“上深下透”定向控光遮罩（默认零 filter / 零多余合成层，直通硬件 Video Overlay） === */
       #agy-we-bg-container {
         position: fixed !important;
         inset: 0 !important;
@@ -368,8 +370,6 @@
         pointer-events: none !important;
         overflow: hidden !important;
         background-color: #060913;
-        will-change: transform;
-        transform: translateZ(0);
       }
 
       .agy-we-layer {
@@ -380,11 +380,14 @@
         object-fit: cover !important;
         opacity: 0;
         transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
-        will-change: opacity;
         pointer-events: none !important;
         z-index: 1 !important;
         border: none !important;
-        /* Zero filter default for 0ms compositing */
+        /* Zero filter default for 0ms hardware overlay compositing */
+      }
+
+      .agy-we-layer.fading {
+        will-change: opacity;
       }
 
       .agy-we-layer.active {
@@ -431,8 +434,8 @@
       .surface-composer-card {
         background: var(--we-composer-bg, rgba(10, 18, 32, 0.64)) !important;
         background-color: var(--we-composer-bg, rgba(10, 18, 32, 0.64)) !important;
-        backdrop-filter: blur(12px) saturate(120%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(120%) !important;
+        backdrop-filter: var(--we-composer-filter, blur(6px)) !important;
+        -webkit-backdrop-filter: var(--we-composer-filter, blur(6px)) !important;
         border: 1px solid var(--we-composer-border, rgba(103, 220, 231, 0.24)) !important;
         border-radius: 18px !important;
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30), inset 0 1px 0 var(--we-composer-sheen, rgba(255, 255, 255, 0.10)) !important;
@@ -466,11 +469,11 @@
       body[data-agy-theme] [data-testid="input-box-bottom-toolbar"] button,
       .agy-composer-footer button,
       .surface-composer-card button {
-        background: rgba(15, 23, 42, 0.72) !important;
-        background-color: rgba(15, 23, 42, 0.72) !important;
+        background: rgba(15, 23, 42, 0.76) !important;
+        background-color: rgba(15, 23, 42, 0.76) !important;
         border: 1px solid rgba(148, 163, 184, 0.22) !important;
-        backdrop-filter: blur(8px) !important;
-        -webkit-backdrop-filter: blur(8px) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         border-radius: 9999px !important;
         color: #e2e8f0 !important;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18) !important;
@@ -838,7 +841,7 @@
         --secondary-foreground: rgba(226, 232, 240, 0.92);
       }
 
-      /* AI 回复主容器：由 --we-ai-bg / --we-ai-filter / --we-ai-border 驱动；空回复/纯占位容器避免渲染暗色空横条 */
+      /* AI 回复主容器：由 --we-ai-bg / --we-ai-filter / --we-ai-border 驱动；隔离内部布局重算并去除昂贵嵌套 :has() */
       [data-testid="agent-response"] {
         background-color: var(--we-ai-bg, rgba(10, 16, 28, 0.62)) !important;
         backdrop-filter: var(--we-ai-filter, none) !important;
@@ -847,11 +850,10 @@
         border-radius: 14px !important;
         padding: 12px 14px !important;
         box-sizing: border-box !important;
+        contain: layout style;
       }
       [data-testid="agent-response"]:empty,
-      [data-testid="agent-response"][data-we-empty="true"],
-      [data-testid="agent-response"]:has(> [data-step-list]:empty):not(:has(> :not(.sr-only):not([data-step-list]):not([data-testid="turn-cards-container"]:empty))),
-      [data-testid="agent-response"]:has(> [data-step-rows]:empty):not(:has(> :not(.sr-only):not([data-step-rows]):not([data-testid="turn-cards-container"]:empty))) {
+      [data-testid="agent-response"][data-we-empty="true"] {
         background: transparent !important;
         background-color: transparent !important;
         backdrop-filter: none !important;
@@ -920,23 +922,23 @@
         border: 1px solid var(--we-topbar-border, rgba(103, 220, 231, 0.14)) !important;
       }
 
-      /* 主聊天滚动容器上下双向羽化遮罩，消除顶部顶栏与底部输入框边缘硬裁切 */
+      /* 主聊天滚动容器：取消全屏 mask-image 离屏光栅化遮罩，释放滚轮滚动与动态视频合成性能 */
       [data-main-content-body] [data-testid="autoscroll-viewport"] {
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%) !important;
-        mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%) !important;
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
       }
 
-      /* 聊天区悬浮“回到底部 (↓)”按钮：深海半透明圆形底板 + 细冷色边框 + 悬停冰青微光 */
+      /* 聊天区悬浮“回到底部 (↓)”按钮：高遮蔽深海圆形底板，去除冗余 backdrop-filter */
       [data-autoscroll-overlay-host] .agy-scroll-bottom,
       body[data-agy-theme] .agy-scroll-bottom,
       .agy-scroll-bottom {
-        background-color: rgba(12, 20, 34, 0.86) !important;
+        background-color: rgba(12, 20, 34, 0.88) !important;
         background-image: none !important;
         border: 1px solid rgba(103, 220, 231, 0.28) !important;
         color: #f8fafc !important;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 10px rgba(103, 220, 231, 0.14) !important;
-        backdrop-filter: blur(8px) !important;
-        -webkit-backdrop-filter: blur(8px) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
       [data-autoscroll-overlay-host] .agy-scroll-bottom:hover,
       body[data-agy-theme] .agy-scroll-bottom:hover,
@@ -1016,8 +1018,8 @@
       }
       .settings-modal-container .sticky[class*="bg-background"] {
         background-color: var(--we-settings-bg, rgba(9, 14, 26, 0.96)) !important;
-        backdrop-filter: blur(10px) !important;
-        -webkit-backdrop-filter: blur(10px) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         border-bottom-color: rgba(103, 220, 231, 0.14) !important;
       }
 
@@ -1035,11 +1037,11 @@
         min-height: 30px !important;
         padding: 0 !important;
         border-radius: 9999px !important;
-        background: rgba(14, 23, 39, 0.74) !important;
+        background: rgba(14, 23, 39, 0.86) !important;
         border: 1px solid rgba(103, 220, 231, 0.22) !important;
         color: rgba(226, 232, 240, 0.88) !important;
-        backdrop-filter: blur(8px) !important;
-        -webkit-backdrop-filter: blur(8px) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34) !important;
         transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease !important;
       }
@@ -1065,8 +1067,8 @@
       .settings-modal-container [data-testid="settings-sidebar"] .sticky {
         background: var(--we-settings-sidebar-bg, rgba(7, 11, 21, 0.96)) !important;
         background-color: var(--we-settings-sidebar-bg, rgba(7, 11, 21, 0.96)) !important;
-        backdrop-filter: blur(10px) !important;
-        -webkit-backdrop-filter: blur(10px) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         padding-bottom: 6px !important;
         z-index: 5 !important;
       }
@@ -1306,11 +1308,17 @@
         background: rgba(14, 21, 38, 0.96) !important;
         background-color: rgba(14, 21, 38, 0.96) !important;
         color: #f8fafc !important;
-        backdrop-filter: blur(14px) saturate(130%) !important;
-        -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
         border: 1px solid rgba(103, 220, 231, 0.24) !important;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78), 0 0 18px rgba(103, 220, 231, 0.12) !important;
         z-index: 999999 !important;
+      }
+      [data-radix-popper-content-wrapper] > div:empty,
+      [class*="popover-content"]:empty,
+      [class*="tooltip-content"]:empty {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
 
       /* === 8. 现代化右侧推挤停靠式液态玻璃壁纸侧边栏 (1:1 对齐 DSH 侧边栏 + 零遮挡主工作区) === */
@@ -2035,6 +2043,7 @@
   background: rgba(8, 14, 26, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
+  contain: layout paint style;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .agy-wp-card:hover {
@@ -2492,6 +2501,9 @@
       videoA.loop = true;
       videoA.playsInline = true;
       videoA.muted = true;
+      videoA.disablePictureInPicture = true;
+      videoA.disableRemotePlayback = true;
+      videoA.preload = 'none';
       bgContainer.appendChild(videoA);
 
       const videoB = document.createElement('video');
@@ -2501,6 +2513,9 @@
       videoB.loop = true;
       videoB.playsInline = true;
       videoB.muted = true;
+      videoB.disablePictureInPicture = true;
+      videoB.disableRemotePlayback = true;
+      videoB.preload = 'none';
       bgContainer.appendChild(videoB);
 
       const iframe = document.createElement('iframe');
@@ -2510,9 +2525,9 @@
 
       const imageLayer = document.createElement('img');
       imageLayer.id = 'agy-we-image';
-      imageLayer.className = 'agy-we-layer active';
+      imageLayer.className = 'agy-we-layer';
       imageLayer.crossOrigin = 'anonymous';
-      imageLayer.src = `${SERVER_URL}/media/preview/3225111901`;
+      imageLayer.decoding = 'async';
       bgContainer.appendChild(imageLayer);
 
       document.body.prepend(bgContainer);
@@ -2596,7 +2611,7 @@
           <!-- 2. 固定顶部控区：当前壁纸 + 快捷轮播 + 三段主导航 -->
           <div class="agy-drawer-header">
             <div class="agy-current-card">
-              <img class="agy-current-avatar" id="agy-cur-avatar" src="${SERVER_URL}/media/preview/3225111901" alt="preview" />
+              <img class="agy-current-avatar" id="agy-cur-avatar" alt="preview" decoding="async" />
               <div class="agy-current-info">
                 <div class="agy-current-title" id="agy-cur-title">blue eyes anime girl</div>
                 <div class="agy-current-sub" id="agy-cur-sub">场景 · 实时渲染 · 播放中</div>
@@ -2876,6 +2891,15 @@
                       <div class="agy-seg-btn" data-val="1.5">1.5x</div>
                     </div>
                   </div>
+
+                  <div class="agy-segmented-block">
+                    <div class="agy-seg-title">场景帧率上限（WebGL）</div>
+                    <div class="agy-seg-hint">核显推荐 30 FPS 省电流畅，减少 GPU 占用与风扇噪音</div>
+                    <div class="agy-segmented-group" id="agy-seg-scene-fps">
+                      <div class="agy-seg-btn active" data-val="30">30 FPS 省电</div>
+                      <div class="agy-seg-btn" data-val="60">60 FPS 高刷</div>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="agy-sub-card">
@@ -2975,6 +2999,8 @@
     }
   }
 
+  let drawerCleanupTimer = null;
+
   function setDrawerOpen(nextOpen, persist = true) {
     const modal = document.getElementById('agy-we-modal');
     if (!modal) return;
@@ -2987,9 +3013,27 @@
     document.body.classList.toggle('agy-we-sidebar-expanded', state.modalOpen && !!state.drawerExpanded);
     applyDrawerLayoutVars();
 
+    if (drawerCleanupTimer) {
+      clearTimeout(drawerCleanupTimer);
+      drawerCleanupTimer = null;
+    }
+
     if (state.modalOpen) {
       syncAppearanceControls();
       renderCards();
+    } else {
+      // 收起侧边栏 20 秒后自动释放大批量已挂载卡片与缩略图缓存，为 8GB 内存设备减负
+      drawerCleanupTimer = setTimeout(() => {
+        drawerCleanupTimer = null;
+        if (state.modalOpen) return;
+        const grid = document.getElementById('agy-cards-grid');
+        if (grid && grid.childElementCount > 48) {
+          grid.textContent = '';
+          cardRenderState.key = '';
+          cardRenderState.items = [];
+          cardRenderState.renderedCount = 0;
+        }
+      }, 20000);
     }
     if (persist) {
       try {
@@ -3083,29 +3127,49 @@
     const bgContainer = document.getElementById('agy-we-bg-container');
     if (!bgContainer) return;
 
+    const blur = Number(state.config.blur) || 0;
+    const brightness = state.config.brightness !== undefined ? Number(state.config.brightness) : 100;
+    const contrast = state.config.contrast !== undefined ? Number(state.config.contrast) : 100;
+    const saturation = state.config.saturation !== undefined ? Number(state.config.saturation) : 100;
+    const scale = state.config.scale !== undefined ? Number(state.config.scale) : 100;
+    const posX = state.config.posX !== undefined ? Number(state.config.posX) : 50;
+    const posY = state.config.posY !== undefined ? Number(state.config.posY) : 50;
+    const opacityPct = Number(state.config.opacity) || 0;
+
+    // 硬件 Video Overlay 零拷贝直通优化：
+    // 只要未修改模糊/对比度/饱和度且亮度 <= 100%，用纯色遮罩压暗替代 CSS filter: brightness(...)，
+    // 保持 bgContainer.style.filter = 'none'，避免 Chromium 退化到全屏 3D 离屏滤镜合成。
+    const onlyDimming = blur === 0 && contrast === 100 && saturation === 100 && brightness <= 100;
+    let nextDimAlpha = 0;
     const filterParts = [];
-    if (state.config.blur && state.config.blur !== 0) {
-      filterParts.push(`blur(${state.config.blur}px)`);
+    if (onlyDimming) {
+      nextDimAlpha = Math.max(0, Math.min(0.6, (100 - brightness) / 100));
+    } else {
+      if (blur !== 0) filterParts.push(`blur(${blur}px)`);
+      if (brightness !== 100) filterParts.push(`brightness(${brightness}%)`);
+      if (contrast !== 100) filterParts.push(`contrast(${contrast}%)`);
+      if (saturation !== 100) filterParts.push(`saturate(${saturation}%)`);
     }
-    if (state.config.brightness !== undefined && state.config.brightness !== 100) {
-      filterParts.push(`brightness(${state.config.brightness}%)`);
+
+    const prevDimAlpha = state.brightnessDimAlpha || 0;
+    state.brightnessDimAlpha = nextDimAlpha;
+    if (Math.abs(prevDimAlpha - nextDimAlpha) > 0.001) {
+      applyAppearance();
     }
-    if (state.config.contrast !== undefined && state.config.contrast !== 100) {
-      filterParts.push(`contrast(${state.config.contrast}%)`);
-    }
-    if (state.config.saturation !== undefined && state.config.saturation !== 100) {
-      filterParts.push(`saturate(${state.config.saturation}%)`);
-    }
+
     bgContainer.style.filter = filterParts.length > 0 ? filterParts.join(' ') : 'none';
-    bgContainer.style.opacity = (1 - (state.config.opacity / 100));
-    bgContainer.style.transform = `scale(${state.config.scale / 100}) translate(${state.config.posX - 50}%, ${state.config.posY - 50}%)`;
-    
+    bgContainer.style.opacity = opacityPct > 0 ? String(1 - opacityPct / 100) : '1';
+    const isDefaultTransform = scale === 100 && posX === 50 && posY === 50;
+    bgContainer.style.transform = isDefaultTransform
+      ? 'none'
+      : `scale(${scale / 100}) translate(${posX - 50}%, ${posY - 50}%)`;
+
     // 清理子图层上可能残留的历史内联 opacity / filter
     const layers = bgContainer.querySelectorAll('.agy-we-layer');
     layers.forEach(l => {
-      l.style.filter = '';
-      l.style.opacity = '';
-      l.style.transform = '';
+      if (l.style.filter) l.style.filter = '';
+      if (l.style.opacity) l.style.opacity = '';
+      if (l.style.transform) l.style.transform = '';
     });
   }
 
@@ -3503,7 +3567,9 @@
     const userBorderAlpha = +Math.max(0.28, Math.min(0.95, bdRatio * 0.6857)).toFixed(3);
     const codeBorderAlpha = +Math.max(0.22, Math.min(0.95, bdRatio * 0.6857)).toFixed(3);
 
-    const glassFilter = glassBlur > 0 ? `blur(${glassBlur}px) saturate(130%)` : 'none';
+    // 去除多余 saturate() 色彩矩阵着色通道，仅保留纯 blur，降低核显动态视频叠层合成开销
+    const glassFilter = glassBlur > 0 ? `blur(${glassBlur}px)` : 'none';
+    const composerFilter = glassBlur > 0 ? `blur(${Math.min(8, Math.max(2, glassBlur))}px)` : 'none';
 
     const topbarBg = 'transparent';
     const topbarRow1Bg = titleBarGlass
@@ -3529,17 +3595,19 @@
       ? `rgba(${Math.round(103 * 0.72 + r * 0.28)}, ${Math.round(220 * 0.72 + g * 0.28)}, ${Math.round(231 * 0.72 + b * 0.28)}, ${aiBorderAlpha})`
       : `rgba(103, 220, 231, ${aiBorderAlpha})`;
     if (thoughtMode === 'liquid') {
-      aiFilter = glassBlur > 0 ? `blur(${Math.max(4, Math.round(glassBlur * 0.65))}px) saturate(120%)` : 'none';
+      const safeAiBlur = Math.min(6, Math.max(0, Math.round(glassBlur)));
+      aiFilter = safeAiBlur > 0 ? `blur(${safeAiBlur}px)` : 'none';
     } else if (thoughtMode === 'native') {
       aiBg = 'rgba(13, 18, 28, 0.92)';
       aiFilter = 'none';
       aiBorder = 'rgba(255, 255, 255, 0.08)';
     }
 
-    // 全局控光遮罩：亮色壁纸下顶部适度放透防止“黑额头”，中下段保持压暗保底
-    const extraScrim = Math.min(0.86, (scrimPct / 100) + effectiveBoost * 0.42);
+    // 全局控光遮罩：亮色壁纸下顶部适度放透防止“黑额头”，中下段保持压暗保底（同时承载亮度压暗零滤镜旁路）
+    const dimBypass = Number.isFinite(state.brightnessDimAlpha) ? Math.max(0, Math.min(0.6, state.brightnessDimAlpha)) : 0;
+    const extraScrim = Math.min(0.88, (scrimPct / 100) + effectiveBoost * 0.42 + dimBypass);
     const baseTopStop = effectiveBoost > 0 ? Math.max(0.24, 0.62 - effectiveBoost * 0.34) : 0.62;
-    const topExtraScrim = Math.min(0.86, (scrimPct / 100) + effectiveBoost * 0.22);
+    const topExtraScrim = Math.min(0.88, (scrimPct / 100) + effectiveBoost * 0.22 + dimBypass);
     const scrimTop = +(1 - (1 - baseTopStop) * (1 - topExtraScrim)).toFixed(3);
     const scrimMid = +(1 - (1 - 0.14) * (1 - extraScrim)).toFixed(3);
     const scrimBot = +(1 - (1 - 0.42) * (1 - extraScrim)).toFixed(3);
@@ -3569,7 +3637,7 @@
     const capsuleBg = effectiveBoost > 0
       ? `rgba(10, 16, 28, ${capsuleAlpha})`
       : `rgba(${pillR}, ${pillG}, ${pillB}, ${pillAlpha})`;
-    const capsuleFilter = effectiveBoost > 0 ? 'blur(8px) saturate(125%)' : 'none';
+    const capsuleFilter = 'none';
 
     const settingsR = isDefaultTint ? 9 : Math.max(4, Math.round(safeR * 0.80));
     const settingsG = isDefaultTint ? 14 : Math.max(6, Math.round(safeG * 0.82));
@@ -3584,8 +3652,8 @@
     const settingsCardB = isDefaultTint ? 36 : Math.min(76, Math.round(safeB * 1.15));
     const settingsBorderAlpha = +Math.min(0.92, Math.max(bdRatio > 0 ? 0.16 : 0.08, bdRatio * 0.62)).toFixed(3);
     const settingsFilter = glassBlur > 0
-      ? `blur(${Math.max(12, Math.min(24, glassBlur + 2))}px) saturate(130%)`
-      : 'blur(12px) saturate(120%)';
+      ? `blur(${Math.max(8, Math.min(14, glassBlur + 2))}px)`
+      : 'blur(8px)';
 
     root.style.setProperty('--we-topbar-bg', topbarBg);
     root.style.setProperty('--we-topbar-row1-bg', topbarRow1Bg);
@@ -3609,6 +3677,7 @@
     root.style.setProperty('--we-ai-border', aiBorder);
     root.style.setProperty('--we-ai-muted', aiMuted);
     root.style.setProperty('--we-composer-bg', composerBg);
+    root.style.setProperty('--we-composer-filter', composerFilter);
     root.style.setProperty('--we-composer-border', composerBorder);
     root.style.setProperty('--we-composer-sheen', composerSheen);
     root.style.setProperty('--we-user-bubble-bg', `rgba(${userR}, ${userG}, ${userB}, ${userAlpha})`);
@@ -3635,9 +3704,9 @@
     const sliderBindings = [
       { id: 'agy-slider-volume', badge: 'agy-badge-volume', unit: ' %', val: state.config.volume ?? 0 },
       { id: 'agy-slider-blur', badge: 'agy-badge-blur', unit: ' px', val: state.config.blur ?? 0 },
-      { id: 'agy-slider-brightness', badge: 'agy-badge-brightness', unit: ' %', val: state.config.brightness ?? 95 },
-      { id: 'agy-slider-contrast', badge: 'agy-badge-contrast', unit: ' %', val: state.config.contrast ?? 110 },
-      { id: 'agy-slider-saturation', badge: 'agy-badge-saturation', unit: ' %', val: state.config.saturation ?? 115 },
+      { id: 'agy-slider-brightness', badge: 'agy-badge-brightness', unit: ' %', val: state.config.brightness ?? 100 },
+      { id: 'agy-slider-contrast', badge: 'agy-badge-contrast', unit: ' %', val: state.config.contrast ?? 100 },
+      { id: 'agy-slider-saturation', badge: 'agy-badge-saturation', unit: ' %', val: state.config.saturation ?? 100 },
       { id: 'agy-slider-posx', badge: 'agy-badge-posx', unit: ' %', val: state.config.posX ?? 50 },
       { id: 'agy-slider-posy', badge: 'agy-badge-posy', unit: ' %', val: state.config.posY ?? 50 },
       { id: 'agy-slider-scale', badge: 'agy-badge-scale', unit: ' %', val: state.config.scale ?? 100 },
@@ -3720,6 +3789,14 @@
       });
     }
 
+    const sceneFpsNum = Number(state.config.sceneFps) === 60 ? 60 : 30;
+    const sceneFpsGrp = document.getElementById('agy-seg-scene-fps');
+    if (sceneFpsGrp) {
+      sceneFpsGrp.querySelectorAll('.agy-seg-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.getAttribute('data-val')) === sceneFpsNum);
+      });
+    }
+
     const intervalNum = Number(state.config.autoRotateInterval) || 15;
     const intervalGrp = document.getElementById('agy-seg-interval');
     if (intervalGrp) {
@@ -3751,7 +3828,7 @@
       const av = document.getElementById('agy-cur-avatar');
       const ti = document.getElementById('agy-cur-title');
       const su = document.getElementById('agy-cur-sub');
-      if (av && activeWp.previewUrl) av.src = `${SERVER_URL}${activeWp.previewUrl}`;
+      if (av) av.src = `${SERVER_URL}${activeWp.thumbUrl || `/media/thumb/${activeWp.id}`}`;
       if (ti) ti.textContent = activeWp.title || String(activeWp.id);
       if (su) {
         const modeTxt = activeWp.hasVideo ? '视频 · 硬件解码' : (activeWp.isWeb ? '网页 · 沙箱渲染' : '场景 · 实时渲染');
@@ -3772,7 +3849,7 @@
     const expandFullBtn = document.getElementById('agy-btn-expand-full');
     if (expandFullBtn) expandFullBtn.addEventListener('click', toggleDrawerExpanded);
 
-    // 左边缘拖拽调整侧边栏宽度
+    // 左边缘拖拽调整侧边栏宽度（mousedown 缓存 leftW + rAF 合并更新，消除每像素同步回流抖动）
     const resizer = document.getElementById('agy-drawer-resizer');
     if (resizer) {
       resizer.addEventListener('mousedown', (ev) => {
@@ -3780,15 +3857,26 @@
         ev.preventDefault();
         state.drawerWideMode = false;
         document.body.classList.add('agy-we-sidebar-resizing');
+        const leftNav = document.querySelector('[role="navigation"][aria-label="侧边栏"], [role="navigation"][aria-label="Sidebar"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar');
+        const cachedLeftW = leftNav ? Math.round(leftNav.getBoundingClientRect().width) : 0;
+        let rafDrag = 0;
+        let pendingX = ev.clientX;
         const onMove = (moveEv) => {
-          const leftNav = document.querySelector('[role="navigation"][aria-label="侧边栏"], [role="navigation"][aria-label="Sidebar"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar');
-          const leftW = leftNav ? Math.round(leftNav.getBoundingClientRect().width) : 0;
-          const maxSafeW = Math.max(360, Math.min(780, Math.round((window.innerWidth - leftW) * 0.62)));
-          const nextW = Math.max(340, Math.min(maxSafeW, Math.round(window.innerWidth - moveEv.clientX)));
-          state.drawerWidth = nextW;
-          document.documentElement.style.setProperty('--we-sidebar-dock-w', `${nextW}px`);
+          pendingX = moveEv.clientX;
+          if (rafDrag) return;
+          rafDrag = requestAnimationFrame(() => {
+            rafDrag = 0;
+            const maxSafeW = Math.max(360, Math.min(780, Math.round((window.innerWidth - cachedLeftW) * 0.62)));
+            const nextW = Math.max(340, Math.min(maxSafeW, Math.round(window.innerWidth - pendingX)));
+            state.drawerWidth = nextW;
+            document.documentElement.style.setProperty('--we-sidebar-dock-w', `${nextW}px`);
+          });
         };
         const onUp = () => {
+          if (rafDrag) {
+            cancelAnimationFrame(rafDrag);
+            rafDrag = 0;
+          }
           document.body.classList.remove('agy-we-sidebar-resizing');
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
@@ -3861,22 +3949,28 @@
       });
     }
 
-    // 搜索与过滤、排序、视图切换
+    // 搜索与过滤、排序、视图切换（搜索加 120ms 防抖，避免击键全量重绘）
+    let searchDebounceTimer = null;
     document.getElementById('agy-search-input').addEventListener('input', (e) => {
-      state.searchKeyword = e.target.value.trim().toLowerCase();
-      renderCards();
+      const nextVal = e.target.value.trim().toLowerCase();
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDebounceTimer = null;
+        state.searchKeyword = nextVal;
+        renderCards(true);
+      }, 120);
     });
 
     document.getElementById('agy-filter-type').addEventListener('change', (e) => {
       state.filterType = e.target.value;
-      renderCards();
+      renderCards(true);
     });
 
     const sortSel = document.getElementById('agy-filter-sort');
     if (sortSel) {
       sortSel.addEventListener('change', (e) => {
         state.config.sortBy = e.target.value || 'default';
-        renderCards();
+        renderCards(true);
         saveConfigSnapshot(true);
       });
     }
@@ -3910,7 +4004,7 @@
         updateThermalState();
       });
     }
-    document.getElementById('agy-action-refresh').addEventListener('click', fetchInventory);
+    document.getElementById('agy-action-refresh').addEventListener('click', () => fetchInventory(true));
     document.getElementById('agy-action-clear').addEventListener('click', () => {
       const defaultId = (state.wallpapers.find(w => String(w.id) === '3030184582') || state.wallpapers[0])?.id || '3030184582';
       applyWallpaperById(defaultId, true);
@@ -4027,6 +4121,12 @@
           } else if (grp.id === 'agy-seg-speed') {
             state.config.playbackRate = parseFloat(val) || 1.0;
             applyPlaybackSettings();
+          } else if (grp.id === 'agy-seg-scene-fps') {
+            state.config.sceneFps = Number(val) === 60 ? 60 : 30;
+            const ifr = document.getElementById('agy-we-iframe');
+            if (ifr && ifr.classList.contains('active') && state.config.activeId) {
+              applyWallpaperById(state.config.activeId, false);
+            }
           } else if (grp.id === 'agy-seg-interval') {
             state.config.autoRotateInterval = parseInt(val, 10) || 15;
             resetAutoRotateTimer();
@@ -4134,9 +4234,10 @@
   }
 
   // 6. 拉取壁纸清单（基于 updatedAt 时间戳合并，绝不用服务端旧配置覆盖本地较新配置）
-  async function fetchInventory() {
+  async function fetchInventory(forceRefresh = false) {
     try {
-      const resp = await fetch(`${SERVER_URL}/api/inventory`);
+      const url = forceRefresh ? `${SERVER_URL}/api/inventory?refresh=1` : `${SERVER_URL}/api/inventory`;
+      const resp = await fetch(url);
       const data = await resp.json();
       state.connected = true;
       state.wallpapers = data.wallpapers || [];
@@ -4176,7 +4277,10 @@
         applyPlaybackSettings();
         resetAutoRotateTimer();
       }
-      renderCards();
+      // 仅在侧边栏打开时渲染卡片网格，关闭态做到 0 卡片 DOM、0 缩略图请求
+      if (state.modalOpen) {
+        renderCards(forceRefresh);
+      }
 
       let targetId = state.config.activeId ? String(state.config.activeId) : null;
       if (!targetId && data && data.config && data.config.activeId) {
@@ -4194,26 +4298,117 @@
       }
     } catch (e) {
       console.warn('[AGY-WE] Media server reconnecting...', e);
-      setTimeout(fetchInventory, 3000);
+      setTimeout(() => fetchInventory(false), 3000);
     }
   }
 
-  // 7. 渲染壁纸卡片/列表网格
-  function renderCards() {
-    const grid = document.getElementById('agy-cards-grid');
+  // 7. 渲染壁纸卡片/列表网格（懒挂载 + 分批增量渲染 + 静态首帧缩略图 + 单一事件委托）
+  const CARD_BATCH_SIZE = 36;
+  const cardRenderState = {
+    key: '',
+    items: [],
+    renderedCount: 0,
+    listenersBound: false,
+  };
+
+  function escapeAttr(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function syncCardActiveState(grid) {
     if (!grid) return;
+    const actId = String(state.config.activeId || '');
+    const prev = grid.querySelector('.agy-wp-card.active');
+    if (prev && prev.getAttribute('data-id') !== actId) {
+      prev.classList.remove('active');
+    }
+    const next = grid.querySelector(`.agy-wp-card[data-id="${actId}"]`);
+    if (next) next.classList.add('active');
+  }
+
+  function appendNextCardBatch(grid) {
+    if (!grid) return;
+    const { items, renderedCount } = cardRenderState;
+    if (renderedCount >= items.length) return;
+    const end = Math.min(items.length, renderedCount + CARD_BATCH_SIZE);
+    const actId = String(state.config.activeId || '');
+    const htmlParts = [];
+    for (let i = renderedCount; i < end; i++) {
+      const w = items[i];
+      const isAct = String(w.id) === actId;
+      const isVid = w.hasVideo;
+      const badgeLabel = isVid ? '视频' : (w.isWeb ? '网页' : '场景');
+      const safeTitle = escapeAttr(w.title);
+      const thumbPath = w.thumbUrl || `/media/thumb/${w.id}`;
+      htmlParts.push(`
+        <div class="agy-wp-card ${isAct ? 'active' : ''}" data-id="${w.id}" title="${safeTitle}">
+          <img class="agy-wp-thumb" src="${SERVER_URL}${thumbPath}" alt="${safeTitle}" loading="lazy" decoding="async" />
+          <div class="agy-wp-badge ${isVid ? 'badge-video' : ''}">${badgeLabel}</div>
+          <div class="agy-wp-overlay">
+            <span class="agy-wp-title">${safeTitle}</span>
+          </div>
+        </div>
+      `);
+    }
+    grid.insertAdjacentHTML('beforeend', htmlParts.join(''));
+    cardRenderState.renderedCount = end;
+  }
+
+  function bindGridDelegation(grid) {
+    if (!grid || cardRenderState.listenersBound) return;
+    cardRenderState.listenersBound = true;
+
+    grid.addEventListener('click', (e) => {
+      const card = e.target && e.target.closest ? e.target.closest('.agy-wp-card') : null;
+      if (!card || !grid.contains(card)) return;
+      e.preventDefault();
+      const id = card.getAttribute('data-id');
+      if (!id) return;
+      const prev = grid.querySelector('.agy-wp-card.active');
+      if (prev && prev !== card) prev.classList.remove('active');
+      card.classList.add('active');
+      applyWallpaperById(id, true);
+    });
+
+    let scrollTick = false;
+    grid.addEventListener('scroll', () => {
+      if (scrollTick || cardRenderState.renderedCount >= cardRenderState.items.length) return;
+      scrollTick = true;
+      requestAnimationFrame(() => {
+        scrollTick = false;
+        if (grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 280) {
+          appendNextCardBatch(grid);
+        }
+      });
+    }, { passive: true });
+  }
+
+  function renderCards(forceRebuild = false) {
+    const grid = document.getElementById('agy-cards-grid');
+    if (!grid || !state.modalOpen) return;
+    bindGridDelegation(grid);
 
     const viewMode = state.config.viewMode === 'list' ? 'list' : 'card';
     grid.classList.toggle('view-list', viewMode === 'list');
 
-    let filtered = [...state.wallpapers];
+    const sortBy = state.config.sortBy || 'default';
+    const nextKey = `${state.filterType}|${state.searchKeyword}|${sortBy}|${(state.wallpapers || []).length}`;
+    if (!forceRebuild && cardRenderState.key === nextKey && grid.childElementCount > 0) {
+      syncCardActiveState(grid);
+      return;
+    }
+
+    let filtered = [...(state.wallpapers || [])];
     if (state.filterType !== 'all') {
       filtered = filtered.filter(w => w.type === state.filterType);
     }
     if (state.searchKeyword) {
       filtered = filtered.filter(w => (w.title || '').toLowerCase().includes(state.searchKeyword));
     }
-    const sortBy = state.config.sortBy || 'default';
     if (sortBy === 'title') {
       filtered.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN'));
     } else if (sortBy === 'mtime') {
@@ -4223,36 +4418,50 @@
     const countEl = document.getElementById('agy-wp-count');
     if (countEl) countEl.textContent = `${filtered.length} 项`;
 
-    grid.innerHTML = filtered.map(w => {
-      const isAct = String(w.id) === String(state.config.activeId);
-      const isVid = w.hasVideo;
-      const badgeLabel = isVid ? '视频' : (w.isWeb ? '网页' : '场景');
-      return `
-        <div class="agy-wp-card ${isAct ? 'active' : ''}" data-id="${w.id}" title="${w.title}">
-          <img class="agy-wp-thumb" src="${SERVER_URL}${w.previewUrl}" alt="${w.title}" loading="lazy" />
-          <div class="agy-wp-badge ${isVid ? 'badge-video' : ''}">${badgeLabel}</div>
-          <div class="agy-wp-overlay">
-            <span class="agy-wp-title">${w.title}</span>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    grid.querySelectorAll('.agy-wp-card').forEach(card => {
-      card.addEventListener('click', (e) => {
-        e.preventDefault();
-        const id = card.getAttribute('data-id');
-        // 0ms 触感瞬时反馈：点击瞬间高亮并响应，无需等待图片加载
-        grid.querySelectorAll('.agy-wp-card').forEach(c => c.classList.remove('active'));
-        card.classList.add('active');
-        applyWallpaperById(id, true);
-      });
-    });
+    cardRenderState.key = nextKey;
+    cardRenderState.items = filtered;
+    cardRenderState.renderedCount = 0;
+    grid.textContent = '';
+    grid.scrollTop = 0;
+    appendNextCardBatch(grid);
   }
 
-  // 跨图层平滑双缓冲 Crossfade 调度器 (全程 0 黑屏、0 撕裂、0 阻塞)
+  // 跨图层平滑双缓冲 Crossfade 调度器 + 彻底释放非活跃 4K 视频解码器与 WebGL 显存
   let switchGeneration = 0;
   let transitionTimer = null;
+
+  function releaseInactiveLayer(l) {
+    if (!l) return;
+    l.style.display = 'none';
+    l.classList.remove('active', 'fading');
+    if (l.tagName === 'VIDEO') {
+      try {
+        l.oncanplay = null;
+        l.onloadeddata = null;
+        l.onplaying = null;
+        l.onseeked = null;
+        l.onerror = null;
+        l.pause();
+        if (l.getAttribute('src') || l.src) {
+          l.removeAttribute('src');
+          l.load(); // 立即通知 Chromium 销毁闲置 4K 解码器与百兆显存帧缓冲
+        }
+      } catch (_) {}
+    } else if (l.tagName === 'IFRAME') {
+      try {
+        if (l.contentWindow) {
+          l.contentWindow.postMessage({ __weLive: 1, op: 'pause' }, '*');
+        }
+      } catch (_) {}
+      try {
+        if (l.src && l.src !== 'about:blank') {
+          l.onload = null;
+          l.src = 'about:blank';
+          delete l.dataset.loaded;
+        }
+      } catch (_) {}
+    }
+  }
 
   function fadeToLayer(targetLayer, oldLayers, onDone) {
     if (transitionTimer) {
@@ -4261,7 +4470,8 @@
     }
     if (!targetLayer) return;
 
-    // 1. 目标图层立即置顶并淡入 (0 -> 1)
+    // 1. 仅在 240ms Crossfade 过渡期间临时启用 will-change，避免常驻 GPU 纹理显存
+    targetLayer.classList.add('fading');
     targetLayer.style.display = 'block';
     targetLayer.offsetWidth; // 触发样式重排以确保过渡生效
     targetLayer.classList.add('active');
@@ -4269,20 +4479,18 @@
     // 2. 旧图层保持渲染并淡出 (1 -> 0)
     oldLayers.forEach(l => {
       if (l && l !== targetLayer) {
+        l.classList.add('fading');
         l.classList.remove('active');
       }
     });
 
-    // 3. 过渡时间(240ms)结束后彻底隐藏旧图层，彻底消除黑屏真空期
+    // 3. 过渡时间(240ms)结束后彻底释放旧图层解码器与显存
     transitionTimer = setTimeout(() => {
+      transitionTimer = null;
+      targetLayer.classList.remove('fading');
       oldLayers.forEach(l => {
         if (l && l !== targetLayer) {
-          l.style.display = 'none';
-          if (l.tagName === 'VIDEO') {
-            try { l.pause(); } catch(_) {}
-          } else if (l.tagName === 'IFRAME') {
-            try { l.contentWindow.postMessage({ __weLive: 1, op: 'pause' }, '*'); } catch(_) {}
-          }
+          releaseInactiveLayer(l);
         }
       });
       if (onDone) onDone();
@@ -4335,7 +4543,7 @@
     const avatarEl = document.getElementById('agy-cur-avatar');
     if (titleEl) titleEl.textContent = target.title;
     if (subEl) subEl.textContent = target.hasVideo ? '视频 · 硬件解码 · 播放中' : (target.hasScenePkg ? '场景 · 实时渲染 · 播放中' : '静态原画 · 纯净直出');
-    if (avatarEl) avatarEl.src = `${SERVER_URL}${target.previewUrl}`;
+    if (avatarEl) avatarEl.src = `${SERVER_URL}${target.thumbUrl || `/media/thumb/${target.id}`}`;
 
     // 0ms 即时更新卡片网格选中状态，杜绝 innerHTML 全量重绘带来的主线程卡顿
     const grid = document.getElementById('agy-cards-grid');
@@ -4370,10 +4578,10 @@
       const startCrossfade = () => {
         if (transitioned || thisGen !== switchGeneration) return;
         transitioned = true;
-        nextVideo.play().catch(() => {});
         state.activeSlot = nextSlot;
         fadeToLayer(nextVideo, [curVideo, iframe, imgLayer]);
         scheduleLuminanceSample(nextVideo, thisGen, target.id);
+        updateThermalState();
       };
 
       nextVideo.oncanplay = startCrossfade;
@@ -4390,6 +4598,25 @@
         sampleActiveWallpaperLuminance(nextVideo, target.id);
       };
       nextVideo.onplaying = startCrossfade;
+      let stallRetryCount = 0;
+      nextVideo.onstalled = () => {
+        if (thisGen !== switchGeneration || !nextVideo.classList.contains('active') || nextVideo.paused) return;
+        if (stallRetryCount >= 2) return;
+        const savedTime = nextVideo.currentTime || 0;
+        setTimeout(() => {
+          if (thisGen !== switchGeneration || !nextVideo.classList.contains('active') || nextVideo.paused) return;
+          if (nextVideo.readyState < 3 && Math.abs((nextVideo.currentTime || 0) - savedTime) < 0.05) {
+            stallRetryCount++;
+            const curUrl = nextVideo.getAttribute('src');
+            if (curUrl) {
+              nextVideo.src = curUrl;
+              nextVideo.load();
+              try { nextVideo.currentTime = savedTime; } catch (_) {}
+              updateThermalState();
+            }
+          }
+        }, 2500);
+      };
       nextVideo.onerror = () => {
         if (thisGen !== switchGeneration || !imgLayer) return;
         const frameUrl = `${SERVER_URL}/media/frame/${target.id}`;
@@ -4405,11 +4632,14 @@
         fadeToLayer(imgLayer, [curVideo, nextVideo, iframe]);
       };
 
+    const shouldPlayNow = !state.manualPaused && (state.config.autoPauseOnBlur === false || (document.hasFocus() && !document.hidden));
       const mediaUrl = `${SERVER_URL}${target.videoUrl}`;
       if (nextVideo.src !== mediaUrl || nextVideo.error) {
         nextVideo.src = mediaUrl;
       }
-      nextVideo.play().catch(() => {});
+      if (shouldPlayNow) {
+        nextVideo.play().catch(() => {});
+      }
 
       if (nextVideo.readyState >= 2) {
         startCrossfade();
@@ -4431,7 +4661,8 @@
     } else {
       // 场景 / WebGL 实时动态渲染 或 纯原画超清呈现
       if (target.hasScenePkg && iframe) {
-        const liveSrc = `${SERVER_URL}/scene-live/index.html?type=scene&src=${target.id}&mediaBase=${SERVER_URL}/scene-files`;
+        const sceneFps = Number(state.config.sceneFps) === 60 ? 60 : 30;
+        const liveSrc = `${SERVER_URL}/scene-live/index.html?type=scene&src=${target.id}&mediaBase=${SERVER_URL}/scene-files&sceneFps=${sceneFps}&renderDpr=1&vidscale=0.75`;
         // 先确保 iframe 拥有真实屏幕尺寸 (否则 WebGL 0x0 画布会导致着色器编译失败)
         iframe.style.display = 'block';
         iframe.offsetWidth;
@@ -4548,11 +4779,16 @@
   window.addEventListener('focus', () => { isWindowFocused = true; updateThermalState(); });
   document.addEventListener('visibilitychange', updateThermalState);
 
+  let lastCapsuleDock = null;
   function ensureUsageCapsuleStyled() {
     const capsuleHost = document.getElementById('ag-usage-monitor-capsule');
     if (!capsuleHost || !capsuleHost.shadowRoot) return false;
     const dock = capsuleHost.getAttribute('data-dock');
     const existing = capsuleHost.shadowRoot.getElementById('agy-we-capsule-style');
+    if (dock === lastCapsuleDock && ((dock === 'composer' && !existing) || (dock !== 'composer' && existing))) {
+      return true;
+    }
+    lastCapsuleDock = dock;
     if (dock === 'composer') {
       if (existing) existing.remove();
       return true;
@@ -4638,11 +4874,18 @@
 
   function isAgentResponseEmpty(el) {
     if (!el) return false;
+    if (!el.firstChild) return true;
+    // O(1) 快路径：绝大多数已渲染回复直接有可见文本且不含需特殊剥离的唯一 sr-only，零 TreeWalker 开销
+    const rawTxt = el.textContent;
+    if (rawTxt && /\S/.test(rawTxt) && !el.querySelector('.sr-only')) {
+      return false;
+    }
     if (el.querySelector('[data-testid="agent-loading"]')) return false;
     const visibleMedia = el.querySelectorAll('img, video, canvas, svg, pre, table, button, a, input, textarea, iframe, [role="button"]');
     for (const node of visibleMedia) {
       if (!node.closest('.sr-only')) return false;
     }
+    if (!rawTxt || !/\S/.test(rawTxt)) return true;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let txtNode;
     while ((txtNode = walker.nextNode())) {
@@ -4674,17 +4917,21 @@
     syncEmptyAgentResponses();
     if (capsuleObserverStarted || !document.body) return;
     capsuleObserverStarted = true;
-    let queued = false;
+    if (window.__AGY_WE_CAPSULE_OBS__) {
+      try { window.__AGY_WE_CAPSULE_OBS__.disconnect(); } catch (_) {}
+    }
+    let throttleTimer = null;
     const obs = new MutationObserver(() => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
+      if (throttleTimer) return;
+      throttleTimer = setTimeout(() => {
+        throttleTimer = null;
         ensureUsageCapsuleStyled();
         syncEmptyAgentResponses();
-      });
+      }, 250);
     });
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // 取消 characterData: true，消除 AI 流式打字每吐一字都全树扫描的高频主线程开销
+    obs.observe(document.body, { childList: true, subtree: true });
+    window.__AGY_WE_CAPSULE_OBS__ = obs;
   }
 
   // 9. 自启动保证
@@ -4696,6 +4943,7 @@
     injectStyles();
     applyAppearance();
     mountDOM();
+    applyFilters();
     applyPlaybackSettings();
     watchUsageCapsule();
     fetchInventory();
