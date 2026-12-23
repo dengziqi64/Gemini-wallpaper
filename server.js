@@ -334,6 +334,7 @@ function resolveMediaPathsForDir(itemDir, meta) {
   let previewPath = null;
 
   if (candidates.length > 0) {
+    // 仅在存在多候选且需要区分缩略图与原画时探测 GIF/PNG 头部尺寸
     if (candidates.length > 1) {
       for (const c of candidates) {
         const dim = getImageDimensionsQuick(c.path);
@@ -343,6 +344,7 @@ function resolveMediaPathsForDir(itemDir, meta) {
       candidates[0].isThumbnail = false;
     }
 
+    // framePath：全屏背景原画优先（非缩略图静态大图 > 非缩略图大图 > 体积最大图）
     const fullResStatic = candidates.filter(c => c.isStatic && !c.isThumbnail && c.size >= 80000).sort((a, b) => b.size - a.size)[0];
     const fullResGif = candidates.filter(c => !c.isStatic && !c.isThumbnail && c.size >= 100000).sort((a, b) => b.size - a.size)[0];
     const anyNonThumb = candidates.filter(c => !c.isThumbnail).sort((a, b) => b.size - a.size)[0];
@@ -350,6 +352,7 @@ function resolveMediaPathsForDir(itemDir, meta) {
     framePath = (fullResStatic || fullResGif || anyNonThumb || largest).path;
     previewPath = framePath;
 
+    // thumbPath：卡片小缩略图优先（优先轻量静态图，杜绝把 5MB 动图或超大原图塞进 95px 小卡片）
     const namedStatic = candidates.find(c => c.isStatic && (c.name === 'preview.jpg' || c.name === 'preview.webp' || c.name === 'preview.png' || c.name === 'preview_static.jpg'));
     const smallStatic = candidates.filter(c => c.isStatic && c.size > 2048).sort((a, b) => a.size - b.size)[0];
     const namedGif = candidates.find(c => !c.isStatic && c.name === 'preview.gif');
@@ -732,6 +735,7 @@ const server = http.createServer((req, res) => {
           }
           gifThumbCache.set(id, staticBuf);
         } else {
+          // LRU refresh
           gifThumbCache.delete(id);
           gifThumbCache.set(id, staticBuf);
         }
@@ -1081,6 +1085,7 @@ function triggerAutoHeal(reason) {
     const second = inspectAsarQuick(AGY_APP_ASAR);
     if (!second.isCleanOfficial) return;
     if (second.size !== first.size || Math.round(second.mtimeMs) !== Math.round(first.mtimeMs)) {
+      // 仍在写盘，延后重试
       if (healDebounceTimer) clearTimeout(healDebounceTimer);
       healDebounceTimer = setTimeout(() => triggerAutoHeal('write-stabilize'), 4000);
       return;
@@ -1100,6 +1105,7 @@ function triggerAutoHeal(reason) {
     try {
       const child = spawn(pyBin, [PATCHER_SCRIPT, '--strict', '--if-official-only'], {
         cwd: path.dirname(PATCHER_SCRIPT),
+        env: Object.assign({}, process.env, { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }),
         windowsHide: true,
         stdio: 'ignore',
       });
@@ -1117,7 +1123,7 @@ function triggerAutoHeal(reason) {
         } else if (code === 2) {
           autoHealState.lastOutcome = 'partial_mismatch_kept_official';
           autoHealState.needsAiAdapt = true;
-          console.log('[AutoHeal] Strict pre-patch aborted due to upstream hook mismatch; official app.asar kept intact.');
+          console.log('[AutoHeal] Strict pre-patch aborted due to upstream hook mismatch; official app.asar kept intact. Say "更新了" in Antigravity for AI auto-adaptation.');
         } else {
           autoHealState.lastOutcome = `failed_code_${code}`;
           console.error(`[AutoHeal] Patcher exited with code ${code}`);
@@ -1188,7 +1194,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[Antigravity WE Bridge] Initial scan completed. Found ${wallpaperInventory.length} wallpapers.`);
   startUpdateAutoHealWatcher();
   setTimeout(() => triggerAutoHeal('startup'), 3000);
-  // 超轻量 NSIS 目录重建兜底：每 60s 仅做一次 statSync，解决更新删建 resources 致旧句柄失效
+  // 超轻量 NSIS 目录重建兜底：每 60s 仅做一次 statSync(size > 3MB)，0 读盘、解决 NSIS 删建 resources 致旧句柄失效
   setInterval(() => {
     try {
       if (!fs.existsSync(AGY_APP_ASAR)) return;

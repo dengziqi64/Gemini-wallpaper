@@ -116,14 +116,18 @@
   window[GLOBAL_STATE_KEY] = state;
 
   // 1. 注入样式
-  function injectStyles() {
+  const GW_BUILD_ID = 'v10-v243-perf';
+  function injectStyles(force = false) {
     let style = document.getElementById('agy-we-style');
+    if (!force && style && style.getAttribute('data-gw-build') === GW_BUILD_ID && style.textContent) {
+      return false;
+    }
     if (!style) {
       style = document.createElement('style');
       style.id = 'agy-we-style';
       document.head.appendChild(style);
     }
-    style.setAttribute('data-gw-build', 'v9-perf-gpu');
+    style.setAttribute('data-gw-build', GW_BUILD_ID);
 
     style.textContent = `
 
@@ -370,6 +374,8 @@
         pointer-events: none !important;
         overflow: hidden !important;
         background-color: #060913;
+        contain: strict;
+        isolation: isolate;
       }
 
       .agy-we-layer {
@@ -395,19 +401,20 @@
         z-index: 2 !important;
       }
 
-      /* 定向控光遮罩：上深压暗保字对比度，中段通透留白，下端适度沉底 */
+      /* 定向控光遮罩：上深压暗保字对比度，中段通透留白，下端适度沉底（移除过渡避免 4K 全屏重绘） */
       #agy-we-scrim {
         position: absolute !important;
         inset: 0 !important;
         z-index: 3 !important;
         pointer-events: none !important;
+        contain: strict;
+        isolation: isolate;
         background: linear-gradient(
           to bottom,
           rgba(6, 12, 22, var(--we-scrim-top, 0.62)) 0%,
           rgba(6, 12, 22, var(--we-scrim-mid, 0.14)) 38%,
           rgba(6, 12, 22, var(--we-scrim-bot, 0.42)) 100%
         ) !important;
-        transition: background 0.28s ease !important;
       }
 
       #root, .agy-shell {
@@ -495,31 +502,12 @@
         opacity: 0.56 !important;
       }
 
-      /* === 5. 顶栏轻透顶部微渐变 + 第二排透明融入背景，消除 T 型直角断层 === */
-      /* 第一行菜单栏外层主容器：从上到下自然淡出，无底边线、无额外模糊阶跃 */
-      div.shrink-0:has([data-testid="title-menu-bar"]) {
-        display: flex !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        height: 35px !important;
-        min-height: 35px !important;
-        position: relative !important;
-        z-index: 99999 !important;
-        pointer-events: auto !important;
-        background: var(--we-topbar-row1-bg, linear-gradient(to bottom, rgba(8, 14, 26, 0.34) 0%, rgba(8, 14, 26, 0.08) 100%)) !important;
-        background-color: transparent !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        border-bottom: none !important;
-        box-shadow: none !important;
-      }
-
-      /* 第二行右侧标题栏完全透明融入壁纸（已有独立标题胶囊与右侧状态胶囊托底），彻底消除 A □ ← → Q 右侧黑块与硬底线 */
+      /* === 5. 顶栏轻透顶部微渐变 (兼容 v2.43.0 无菜单栏布局与旧版 title-menu-bar，消除高开销 :has() 空耗) === */
+      /* v2.43.0 顶栏主条带与副栏标签条：自然淡出无硬底线；browser-hole 态保留原生 box-shadow 遮罩 */
       [data-main-content-header],
       [data-headerless="true"] > .agy-titlebar {
-        background: transparent !important;
+        background: var(--we-topbar-row1-bg, linear-gradient(to bottom, rgba(8, 14, 26, 0.34) 0%, rgba(8, 14, 26, 0.08) 72%, transparent 100%)) !important;
         background-color: transparent !important;
-        background-image: none !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         border-top: none !important;
@@ -527,12 +515,17 @@
         border-left: none !important;
         box-shadow: none !important;
       }
+      body:not([data-has-browser-hole="true"]) [data-side-panel-strip] {
+        background: var(--we-topbar-row1-bg, linear-gradient(to bottom, rgba(8, 14, 26, 0.34) 0%, rgba(8, 14, 26, 0.08) 72%, transparent 100%)) !important;
+        background-color: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-bottom-color: transparent !important;
+        box-shadow: none !important;
+      }
 
-      /* 清除菜单栏内部、第二行嵌套子栏与左上/右上浮动容器的重复背景，杜绝双层叠加发黑（严禁误伤下拉菜单与浮层） */
-      div.shrink-0:has([data-testid="title-menu-bar"]) > div:not([role="menu"]):not([role="listbox"]):not(.surface-opaque):not(.absolute):not(.fixed):not([class*="popover"]):not([class*="dropdown"]):not([data-radix-popper-content-wrapper]),
-      div.shrink-0:has([data-testid="title-menu-bar"]) [class*="bg-"]:not(button):not([role="menu"]):not([role="menu"] *):not([role="listbox"]):not([role="listbox"] *):not(.surface-opaque):not(.surface-opaque *):not(.absolute):not(.absolute *):not(.fixed):not(.fixed *):not([class*="popover"]):not([class*="popover"] *):not([class*="dropdown"]):not([class*="dropdown"] *):not([data-radix-popper-content-wrapper]):not([data-radix-popper-content-wrapper] *),
+      /* 清除顶栏内部嵌套容器、自定义窗口按钮容器与左右浮动聚类重复背景（严禁误伤下拉菜单与浮层） */
       div[data-testid="title-menu-bar"],
-      div[data-testid="title-menu-bar"] > div:not([role="menu"]):not([role="listbox"]):not(.surface-opaque):not(.absolute):not(.fixed):not([class*="popover"]):not([class*="dropdown"]):not([data-radix-popper-content-wrapper]),
       [data-testid="legacy-window-controls-reserve"],
       [data-main-content-header] > div,
       [data-main-content-header] .agy-titlebar,
@@ -541,6 +534,8 @@
       [data-main-content-header] [data-testid="plugin-view-title-bar"],
       [data-main-content-header] [data-testid="pane-titlebar-toolbar"],
       [data-main-content-header] header,
+      [data-testid="pane-titlebar-toolbar"],
+      [data-testid="custom-window-controls"],
       .agy-inset-shell > div.absolute.left-0.top-0,
       .agy-inset-shell > div.absolute.left-0.top-0 > div,
       .agy-inset-shell > div.absolute.right-0.z-50,
@@ -556,6 +551,7 @@
         box-shadow: none !important;
       }
 
+      /* 旧版顶部菜单栏轻量兼容（不使用 :has()） */
       div[data-testid="title-menu-bar"] {
         display: flex !important;
         visibility: visible !important;
@@ -564,8 +560,6 @@
         position: relative !important;
         pointer-events: auto !important;
       }
-
-      /* 顶部菜单项 (Antigravity / 工作区 / 视图 / 窗口) 轻暗影文字 + 悬停交互 */
       button[data-testid="title-menu-bar-item"],
       [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"] {
         border-radius: 6px !important;
@@ -574,18 +568,33 @@
         transition: background-color 0.18s ease, color 0.18s ease !important;
         -webkit-app-region: no-drag !important;
       }
-      button[data-testid="title-menu-bar-item"] svg,
-      [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"] svg {
+      button[data-testid="title-menu-bar-item"] svg {
         filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)) !important;
       }
       button[data-testid="title-menu-bar-item"]:hover,
-      [data-testid="title-menu-bar"] button[data-testid="title-menu-bar-item"]:hover,
       button[data-testid="title-menu-bar-item"][aria-expanded="true"] {
         background-color: rgba(103, 220, 231, 0.14) !important;
         color: #ffffff !important;
       }
 
-      /* 左上角操作图标 (A / 侧栏 / 前进后退 / 搜索) 与右上角无胶囊图标：轻暗色投影确保通透下依然锐利 */
+      /* v2.43.0 自定义窗口控制按钮 (保留关闭按钮原生红色 group-hover:bg-window-close 反馈) */
+      [data-testid="custom-window-controls"] button {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: rgba(248, 250, 252, 0.94) !important;
+      }
+      [data-testid="custom-window-controls"] button svg {
+        filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.72)) !important;
+      }
+      [data-testid="custom-window-controls"] [data-testid="window-control-minimize"]:hover,
+      [data-testid="custom-window-controls"] [data-testid="window-control-maximize"]:hover {
+        background-color: rgba(103, 220, 231, 0.16) !important;
+        color: #ffffff !important;
+      }
+
+      /* 左上角 Logo 菜单 / 操作图标 (A / 侧栏 / 前进后退 / 搜索) 与右上角工具栏图标：轻暗色投影确保通透锐利 */
+      [data-testid="app-logo-menu-trigger"],
+      [data-testid="pane-titlebar-toolbar"] button:not([data-testid="breadcrumb-segment"]),
       [data-main-content-header] button:not([data-testid="breadcrumb-segment"]),
       .agy-inset-shell > div.absolute.left-0.top-0 button,
       .agy-inset-shell > div.absolute.right-0.z-50 button,
@@ -596,19 +605,115 @@
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
         transition: background-color 0.18s ease, color 0.18s ease !important;
       }
+      [data-testid="app-logo-menu-trigger"] svg,
+      [data-testid="pane-titlebar-toolbar"] button:not([data-testid="breadcrumb-segment"]) svg,
       [data-main-content-header] button:not([data-testid="breadcrumb-segment"]) svg,
       .agy-inset-shell > div.absolute.left-0.top-0 button svg,
       .agy-inset-shell > div.absolute.right-0.z-50 button svg,
       :is([role="navigation"][aria-label="Sidebar"], [role="navigation"][aria-label="侧边栏"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar) > div:first-child button svg,
-      aside:not([data-testid="feed-details"]) > div:first-child button svg,
-      div.shrink-0:has([data-testid="title-menu-bar"]) button svg {
-        filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)) !important;
+      aside:not([data-testid="feed-details"]) > div:first-child button svg {
+        filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.72)) !important;
       }
+      [data-testid="app-logo-menu-trigger"]:hover,
+      [data-testid="pane-titlebar-toolbar"] button:not([data-testid="breadcrumb-segment"]):hover,
       [data-main-content-header] button:not([data-testid="breadcrumb-segment"]):hover,
       .agy-inset-shell > div.absolute.left-0.top-0 button:hover,
       .agy-inset-shell > div.absolute.right-0.z-50 button:hover {
         background-color: rgba(103, 220, 231, 0.14) !important;
         color: #ffffff !important;
+      }
+
+      /* === 5.1 v2.43.0 --onyx-* 通透玻璃令牌、副栏 / 概览面板 / 变更文件卡 / 引用条 & 浏览器洞严格保护 === */
+      body[data-agy-theme].dark:not([data-has-browser-hole="true"]) {
+        --onyx-frame: rgba(10, 16, 28, 0.58);
+        --onyx-well: rgba(8, 14, 26, 0.56);
+        --onyx-raised: rgba(14, 24, 40, 0.68);
+        --card: rgba(12, 20, 34, 0.64);
+        --glass: rgba(11, 18, 32, 0.72);
+      }
+      /* 浏览器洞活跃时恢复实色遮罩令牌，严禁误透穿导致黑块/花屏 */
+      body[data-has-browser-hole="true"] {
+        --background: #0d111a;
+        --shell: #0b0f18;
+        --shell-canvas: #0b0f18;
+        --onyx-frame: #0D0D11;
+        --onyx-well: #111115;
+        --onyx-raised: #15151A;
+        --card: #17171C;
+        --glass: #16161A;
+      }
+      [data-testid="builtin-browser-webview-pool"],
+      body[data-has-browser-hole="true"] [data-has-browser-hole="true"],
+      body[data-has-browser-hole="true"] .browser-hole-opaque:not([data-has-browser-hole="true"]) {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      /* 保护 Monaco 编辑器与代码块底板清晰可读 */
+      body.dark .monaco-editor,
+      body.dark .monaco-editor .margin,
+      body.dark .monaco-editor-background {
+        background-color: rgba(10, 15, 26, 0.92) !important;
+      }
+      [data-markdown-root] pre,
+      [data-testid="agent-response"] pre {
+        background-color: rgba(9, 14, 24, 0.88) !important;
+        border: 1px solid var(--we-code-border, rgba(103, 220, 231, 0.22)) !important;
+      }
+
+      /* 副栏主体 (非浏览器洞状态)：轻量通透底板，保留原生 ::before/::after 分割线轨迹 */
+      body:not([data-has-browser-hole="true"]) .agy-inset-shell [data-side-panel-body]:not([data-has-browser-hole="true"]) {
+        background-color: var(--we-ai-bg, rgba(10, 16, 28, 0.62)) !important;
+        backdrop-filter: var(--we-ai-filter, none) !important;
+        -webkit-backdrop-filter: var(--we-ai-filter, none) !important;
+        border-left: 1px solid var(--we-sidebar-border, rgba(103, 220, 231, 0.14)) !important;
+        --muted-foreground: rgba(203, 213, 225, 0.82);
+        --secondary-foreground: rgba(226, 232, 240, 0.92);
+      }
+
+      /* 概览浮层面板 (保留原生 opacity/transform 进出场动画) */
+      [data-testid="overview-panel-host"] .animate-overview-panel {
+        background-color: var(--we-settings-bg, rgba(9, 14, 26, 0.88)) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        border: 1px solid var(--we-pill-border, rgba(103, 220, 231, 0.22)) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.56), 0 0 20px rgba(103, 220, 231, 0.10) !important;
+        --foreground: #f8fafc;
+        --muted-foreground: rgba(203, 213, 225, 0.82);
+      }
+
+      /* 变更文件卡片 */
+      [data-testid="changed-files-card"] [data-testid="changed-files-card-header"],
+      [data-testid="changed-files-card"] .files-changed-header {
+        background-color: rgba(12, 22, 38, 0.62) !important;
+        border-color: var(--we-ai-border, rgba(103, 220, 231, 0.20)) !important;
+        color: #f1f5f9 !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22) !important;
+      }
+      [data-testid="changed-files-card"] [data-testid="changed-files-card-header"]:hover,
+      [data-testid="changed-files-card"] .files-changed-header:hover {
+        background-color: rgba(18, 32, 54, 0.78) !important;
+        border-color: rgba(103, 220, 231, 0.38) !important;
+      }
+      [data-testid="changed-files-card"] .text-green-500,
+      [data-testid="changed-files-card"] .text-emerald-500 {
+        color: #4ade80 !important;
+      }
+      [data-testid="changed-files-card"] .text-red-500,
+      [data-testid="changed-files-card"] .text-rose-500 {
+        color: #f87171 !important;
+      }
+
+      /* 输入框引用条 */
+      body[data-agy-theme] .surface-composer > .agy-composer-quote-bar:not(:empty),
+      .agy-composer-quote-bar:not(:empty) {
+        background-color: rgba(10, 18, 32, 0.60) !important;
+        border: 1px solid var(--we-composer-border, rgba(103, 220, 231, 0.22)) !important;
+        border-radius: 12px !important;
+        margin-bottom: 6px !important;
+        padding: 6px 10px !important;
+        color: #e2e8f0 !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
       }
 
       /* 抹除顶栏内所有导航与面包屑容器背景，消除黑块 */
@@ -705,11 +810,11 @@
         box-shadow: 0 4px 14px rgba(34, 211, 238, 0.22) !important;
       }
 
-      /* 顶栏独立 Mascot 徽章 (严格垂直居中在 35px 第一行菜单栏内，不跨栏压线) */
+      /* 顶栏独立 Mascot 徽章 (动态读取顶栏高度与安全水平空隙，绝不与标题/胶囊/窗口按钮重叠) */
       #agy-mascot-avatar {
         position: fixed !important;
-        top: 5px !important;
-        left: 50% !important;
+        top: var(--we-mascot-top, 11px) !important;
+        left: var(--we-mascot-left, 50%) !important;
         transform: translateX(-50%) !important;
         z-index: 999999 !important;
         display: flex !important;
@@ -722,10 +827,7 @@
         user-select: none;
         -webkit-app-region: no-drag;
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.55) !important;
-        transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
-      }
-      body.agy-we-sidebar-open #agy-mascot-avatar {
-        left: calc(100vw - var(--we-sidebar-dock-w, 468px) / 2 - 68px) !important;
+        transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.18s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
       }
       body.agy-we-sidebar-resizing #agy-mascot-avatar {
         transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
@@ -1288,8 +1390,6 @@
       [role="menu"],
       [role="listbox"],
       .surface-opaque,
-      div.shrink-0:has([data-testid="title-menu-bar"]) [role="menu"],
-      div.shrink-0:has([data-testid="title-menu-bar"]) .surface-opaque,
       div[data-testid="title-menu-bar"] [role="menu"],
       div[data-testid="title-menu-bar"] .surface-opaque,
       div[data-testid="title-menu-bar"] > div.absolute,
@@ -1341,7 +1441,7 @@
 
       #agy-we-modal {
         position: fixed !important;
-        top: 36px !important;
+        top: var(--we-topbar-h, 46px) !important;
         right: 0 !important;
         bottom: 0 !important;
         left: auto !important;
@@ -1354,6 +1454,7 @@
         background: transparent !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+        contain: layout style;
         transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       }
@@ -2503,6 +2604,9 @@
       videoA.muted = true;
       videoA.disablePictureInPicture = true;
       videoA.disableRemotePlayback = true;
+      videoA.setAttribute('playsinline', '');
+      videoA.setAttribute('disablepictureinpicture', '');
+      videoA.setAttribute('disableremoteplayback', '');
       videoA.preload = 'none';
       bgContainer.appendChild(videoA);
 
@@ -2515,6 +2619,9 @@
       videoB.muted = true;
       videoB.disablePictureInPicture = true;
       videoB.disableRemotePlayback = true;
+      videoB.setAttribute('playsinline', '');
+      videoB.setAttribute('disablepictureinpicture', '');
+      videoB.setAttribute('disableremoteplayback', '');
       videoB.preload = 'none';
       bgContainer.appendChild(videoB);
 
@@ -2949,13 +3056,198 @@
       bindModalEvents();
     }
 
+    // 若热刷新保留了旧节点，清理可能残留的历史内联 top/left，统一交由 CSS 变量控制
+    if (mascot) {
+      mascot.style.removeProperty('top');
+      mascot.style.removeProperty('left');
+    }
+    if (modal) {
+      modal.style.removeProperty('top');
+    }
+    ensureLayoutWatchers();
+    applyDrawerLayoutVars();
+
     return true;
   }
 
-  // 3. 推挤式右侧停靠侧边栏状态与宽度控制
+  // 3. 推挤式右侧停靠侧边栏状态、顶栏动态几何与 Mascot 安全位置计算
   const DRAWER_WIDTH_KEY = 'agy_we_drawer_width';
   const DRAWER_OPEN_KEY = 'agy_we_drawer_open';
   const DEFAULT_DRAWER_WIDTH = 468;
+  const _layoutVarCache = Object.create(null);
+
+  function setCssVarIfChanged(root, name, val) {
+    if (_layoutVarCache[name] === val && root.style.getPropertyValue(name) === val) return;
+    _layoutVarCache[name] = val;
+    root.style.setProperty(name, val);
+  }
+
+  function detectTopbarMetrics() {
+    const legacyMenuBar = document.querySelector('[data-testid="title-menu-bar"]');
+    if (legacyMenuBar) {
+      return { height: 36, mascotTop: 5, isLegacy: true };
+    }
+    const cwc = document.querySelector('[data-testid="custom-window-controls"]');
+    const header = document.querySelector('[data-main-content-header]');
+    const rawH = (cwc ? cwc.getBoundingClientRect().height : 0)
+      || (header ? header.getBoundingClientRect().height : 0)
+      || 46;
+    const h = Math.max(36, Math.min(56, Math.round(rawH) || 46));
+    return { height: h, mascotTop: Math.round((h - 24) / 2), isLegacy: false };
+  }
+
+  function isElementVisibleInTopbar(el, topbarH) {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    if (r.bottom <= 0 || r.top >= topbarH + 8) return null;
+    const cs = window.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return null;
+    return r;
+  }
+
+  function computeMascotSafeLeft(topbarH, clampedW, isDrawerOpen, isDrawerExpanded) {
+    const vw = window.innerWidth || 1280;
+    const MASCOT_HALF = 12;
+    const MIN_GAP = 28;
+    const PAD = 8;
+    const obstacles = [[0, 8], [vw - 8, vw]];
+
+    const pushEl = (el) => {
+      const r = isElementVisibleInTopbar(el, topbarH);
+      if (r) obstacles.push([Math.max(0, r.left - PAD), Math.min(vw, r.right + PAD)]);
+    };
+
+    // 左上角 Logo / 侧栏开关 / 前进后退 / 搜索按钮
+    const leftCluster = document.querySelector('.agy-inset-shell > div.absolute.left-0.top-0');
+    if (leftCluster) {
+      pushEl(leftCluster);
+    } else {
+      pushEl(document.querySelector('[data-testid="app-logo-menu-trigger"]'));
+      pushEl(document.querySelector('[data-testid="sidebar-toggle"]'));
+      pushEl(document.querySelector('[data-testid="sidebar-search-button"]'));
+    }
+
+    // 左侧旧版菜单栏兼容
+    document.querySelectorAll('[data-testid="title-menu-bar"] button').forEach(pushEl);
+
+    // 标题面包屑胶囊与主顶栏按钮
+    document.querySelectorAll('[data-testid="breadcrumb-segment"]').forEach(pushEl);
+    document.querySelectorAll('[data-main-content-header] button:not([data-testid="breadcrumb-segment"])').forEach(pushEl);
+
+    // 用量胶囊与 pane-titlebar-toolbar 内实际可见项
+    pushEl(document.getElementById('ag-usage-monitor-capsule'));
+    const toolbar = document.querySelector('[data-testid="pane-titlebar-toolbar"]');
+    if (toolbar) {
+      toolbar.querySelectorAll('button, [data-testid="breadcrumb-segment"], #ag-usage-monitor-capsule').forEach(pushEl);
+    }
+
+    // 副栏标签条可见元素
+    const sideStrip = document.querySelector('[data-side-panel-strip]');
+    if (sideStrip && isElementVisibleInTopbar(sideStrip, topbarH)) {
+      sideStrip.querySelectorAll('button, [role="tab"], a').forEach(pushEl);
+    }
+
+    // 右侧固定按钮（切换副栏）与自定义窗口控制按钮（最小化/最大化/关闭）
+    pushEl(document.querySelector('[data-testid="toggle-aux-sidebar"]'));
+    pushEl(document.querySelector('[data-testid="custom-window-controls"]'));
+    pushEl(document.querySelector('[data-testid="window-controls-reserve"]'));
+
+    // 合并重叠障碍区间并求可用空隙
+    obstacles.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const seg of obstacles) {
+      if (!merged.length || seg[0] > merged[merged.length - 1][1]) {
+        merged.push([seg[0], seg[1]]);
+      } else if (seg[1] > merged[merged.length - 1][1]) {
+        merged[merged.length - 1][1] = seg[1];
+      }
+    }
+
+    const freeGaps = [];
+    for (let i = 0; i < merged.length - 1; i++) {
+      const a = merged[i][1];
+      const b = merged[i + 1][0];
+      if (b - a >= MIN_GAP) {
+        freeGaps.push({ a, b, w: b - a });
+      }
+    }
+
+    const preferredX = (isDrawerOpen && !isDrawerExpanded)
+      ? Math.round(vw - clampedW / 2 - 68)
+      : Math.round(vw / 2);
+
+    if (!freeGaps.length) {
+      return preferredX;
+    }
+
+    // 优先落在包含目标位置的空隙内
+    const containing = freeGaps.find(g => preferredX >= g.a + MASCOT_HALF && preferredX <= g.b - MASCOT_HALF);
+    if (containing) {
+      return Math.round(preferredX);
+    }
+
+    // 否则在宽度足够的空隙里挑选最接近目标位置的一个
+    const comfortable = freeGaps.filter(g => g.w >= 36);
+    const pool = comfortable.length ? comfortable : freeGaps;
+    let best = pool[0];
+    let bestDist = Infinity;
+    for (const g of pool) {
+      const mid = (g.a + g.b) / 2;
+      const dist = Math.abs(mid - preferredX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = g;
+      }
+    }
+    return Math.round((best.a + best.b) / 2);
+  }
+
+  let layoutRafId = 0;
+  let layoutSettleTimer = null;
+  function scheduleDrawerLayoutVars(withSettle = false) {
+    if (!layoutRafId) {
+      layoutRafId = requestAnimationFrame(() => {
+        layoutRafId = 0;
+        applyDrawerLayoutVars();
+      });
+    }
+    if (withSettle) {
+      if (layoutSettleTimer) clearTimeout(layoutSettleTimer);
+      layoutSettleTimer = setTimeout(() => {
+        layoutSettleTimer = null;
+        applyDrawerLayoutVars();
+      }, 280);
+    }
+  }
+
+  function ensureLayoutWatchers() {
+    window.__AGY_WE_SCHEDULE_LAYOUT__ = scheduleDrawerLayoutVars;
+    window.__AGY_WE_APPLY_LAYOUT__ = applyDrawerLayoutVars;
+    window.__AGY_WE_TOGGLE_SIDEBAR__ = toggleModal;
+    if (!window.__AGY_WE_RESIZE_BOUND__) {
+      window.__AGY_WE_RESIZE_BOUND__ = true;
+      window.addEventListener('resize', () => {
+        if (window.__AGY_WE_SCHEDULE_LAYOUT__) window.__AGY_WE_SCHEDULE_LAYOUT__(false);
+        else if (window.__AGY_WE_APPLY_LAYOUT__) window.__AGY_WE_APPLY_LAYOUT__();
+      }, { passive: true });
+    }
+    if (!window.__AGY_WE_LAYOUT_WATCH_BOUND__) {
+      window.__AGY_WE_LAYOUT_WATCH_BOUND__ = true;
+      document.addEventListener('click', (ev) => {
+        const t = ev.target && ev.target.closest ? ev.target.closest('[data-testid="sidebar-toggle"], [data-testid="toggle-aux-sidebar"], [data-testid="toggle-overview-panel"]') : null;
+        if (t && window.__AGY_WE_SCHEDULE_LAYOUT__) {
+          window.__AGY_WE_SCHEDULE_LAYOUT__(true);
+        }
+      }, true);
+      document.addEventListener('transitionend', (ev) => {
+        if ((ev.propertyName === 'padding-right' || ev.propertyName === 'margin-left' || ev.propertyName === 'width') &&
+            ev.target && ev.target.matches && ev.target.matches('.agy-sheet, [data-testid="sidebar-split"] > div')) {
+          if (window.__AGY_WE_SCHEDULE_LAYOUT__) window.__AGY_WE_SCHEDULE_LAYOUT__(false);
+        }
+      }, true);
+    }
+  }
 
   function getSavedDrawerWidth() {
     try {
@@ -2968,9 +3260,14 @@
   function applyDrawerLayoutVars() {
     const root = document.documentElement;
     if (!root) return;
+
+    const topbar = detectTopbarMetrics();
+    setCssVarIfChanged(root, '--we-topbar-h', `${topbar.height}px`);
+    setCssVarIfChanged(root, '--we-mascot-top', `${topbar.mascotTop}px`);
+
     const leftNav = document.querySelector('[role="navigation"][aria-label="侧边栏"], [role="navigation"][aria-label="Sidebar"], [data-testid="sidebar-split"] [role="navigation"].bg-sidebar');
     const leftW = leftNav ? Math.round(leftNav.getBoundingClientRect().width) : 0;
-    root.style.setProperty('--we-left-sidebar-w', `${leftW}px`);
+    setCssVarIfChanged(root, '--we-left-sidebar-w', `${leftW}px`);
 
     const availW = Math.max(360, window.innerWidth - leftW);
     const desiredW = state.drawerWideMode
@@ -2978,7 +3275,10 @@
       : (Number(state.drawerWidth) || getSavedDrawerWidth());
     const maxSafeW = Math.max(340, Math.min(780, Math.round(availW * 0.62)));
     const clampedW = Math.max(340, Math.min(maxSafeW, desiredW));
-    root.style.setProperty('--we-sidebar-dock-w', `${clampedW}px`);
+    setCssVarIfChanged(root, '--we-sidebar-dock-w', `${clampedW}px`);
+
+    const safeMascotX = computeMascotSafeLeft(topbar.height, clampedW, !!state.modalOpen, !!state.drawerExpanded);
+    setCssVarIfChanged(root, '--we-mascot-left', `${safeMascotX}px`);
 
     const splitBtn = document.getElementById('agy-btn-split-width');
     const tipSplit = document.getElementById('agy-tip-split');
@@ -3012,6 +3312,7 @@
     document.body.classList.toggle('agy-we-sidebar-open', state.modalOpen && !state.drawerExpanded);
     document.body.classList.toggle('agy-we-sidebar-expanded', state.modalOpen && !!state.drawerExpanded);
     applyDrawerLayoutVars();
+    scheduleDrawerLayoutVars(true);
 
     if (drawerCleanupTimer) {
       clearTimeout(drawerCleanupTimer);
@@ -3469,7 +3770,11 @@
   }
 
   function scheduleLuminanceSample(preferredEl, genSnapshot, wallpaperId) {
-    sampleActiveWallpaperLuminance(preferredEl, wallpaperId);
+    const targetId = wallpaperId !== undefined ? String(wallpaperId) : String(state.currentPlayingId || state.config.activeId || '');
+    if (lastSampleWallpaperId === targetId && state.measuredLuminance !== null) {
+      return;
+    }
+    sampleActiveWallpaperLuminance(preferredEl, targetId);
     if (sampleRescheduleTimer) {
       clearTimeout(sampleRescheduleTimer);
       sampleRescheduleTimer = null;
@@ -3477,6 +3782,7 @@
     sampleRescheduleTimer = setTimeout(() => {
       sampleRescheduleTimer = null;
       if (genSnapshot !== undefined && genSnapshot !== switchGeneration) return;
+      if (lastSampleWallpaperId === targetId && state.measuredLuminance !== null) return;
       const vidA = document.getElementById('agy-we-video-a');
       const vidB = document.getElementById('agy-we-video-b');
       const imgLayer = document.getElementById('agy-we-image');
@@ -3485,7 +3791,7 @@
         : ((vidB && vidB.classList.contains('active'))
           ? vidB
           : ((imgLayer && imgLayer.classList.contains('active')) ? imgLayer : preferredEl));
-      sampleActiveWallpaperLuminance(activeEl, wallpaperId);
+      sampleActiveWallpaperLuminance(activeEl, targetId);
     }, 800);
   }
 
@@ -3573,7 +3879,7 @@
 
     const topbarBg = 'transparent';
     const topbarRow1Bg = titleBarGlass
-      ? `linear-gradient(to bottom, rgba(${topR}, ${topG}, ${topB}, ${topbarTopAlpha}) 0%, rgba(${topR}, ${topG}, ${topB}, ${topbarBotAlpha}) 100%)`
+      ? `linear-gradient(to bottom, rgba(${topR}, ${topG}, ${topB}, ${topbarTopAlpha}) 0%, rgba(${topR}, ${topG}, ${topB}, ${topbarBotAlpha}) 72%, rgba(${topR}, ${topG}, ${topB}, 0) 100%)`
       : 'rgba(13, 19, 31, 0.92)';
     const topbarRow2Bg = 'transparent';
     const topbarFilter = 'none';
@@ -3890,15 +4196,8 @@
       });
     }
 
-    // 窗口缩放时自适应推挤宽度
-    if (!window.__AGY_WE_RESIZE_BOUND__) {
-      window.__AGY_WE_RESIZE_BOUND__ = true;
-      window.addEventListener('resize', () => {
-        if (window.__AGY_WE_APPLY_LAYOUT__) window.__AGY_WE_APPLY_LAYOUT__();
-      });
-    }
-    window.__AGY_WE_APPLY_LAYOUT__ = applyDrawerLayoutVars;
-    window.__AGY_WE_TOGGLE_SIDEBAR__ = toggleModal;
+    // 窗口缩放与侧栏切换时同步更新顶栏高度与 Mascot 安全位置（rAF 防抖，避免频繁重排）
+    ensureLayoutWatchers();
     // 兼容历史热注入留下的 Escape 监听：停靠态按 Esc 仅退出全屏，不误关常驻侧边栏
     window.__AGY_WE_TOGGLE__ = () => {
       if (state.drawerExpanded) {
@@ -4233,8 +4532,19 @@
     }
   }
 
-  // 6. 拉取壁纸清单（基于 updatedAt 时间戳合并，绝不用服务端旧配置覆盖本地较新配置）
+  // 6. 拉取壁纸清单（防重入 + 已加载短路 + 基于 updatedAt 时间戳合并）
+  let inventoryInFlight = false;
   async function fetchInventory(forceRefresh = false) {
+    if (!forceRefresh) {
+      if (inventoryInFlight) return;
+      if (state.connected && Array.isArray(state.wallpapers) && state.wallpapers.length > 0) {
+        if (!state.currentPlayingId && state.config.activeId) {
+          applyWallpaperById(String(state.config.activeId), false);
+        }
+        return;
+      }
+    }
+    inventoryInFlight = true;
     try {
       const url = forceRefresh ? `${SERVER_URL}/api/inventory?refresh=1` : `${SERVER_URL}/api/inventory`;
       const resp = await fetch(url);
@@ -4299,6 +4609,8 @@
     } catch (e) {
       console.warn('[AGY-WE] Media server reconnecting...', e);
       setTimeout(() => fetchInventory(false), 3000);
+    } finally {
+      inventoryInFlight = false;
     }
   }
 
@@ -4497,25 +4809,28 @@
     }, 240);
   }
 
-  // 监听 WebWallGL 场景首帧就绪 / 兜底回落通知
-  window.addEventListener('message', (e) => {
-    if (!e.data) return;
-    const iframe = document.getElementById('agy-we-iframe');
-    const videoA = document.getElementById('agy-we-video-a');
-    const videoB = document.getElementById('agy-we-video-b');
-    const imgLayer = document.getElementById('agy-we-image');
-    if (e.data.type === 'WE_SCENE_READY') {
-      if (iframe && iframe.style.display !== 'none' && (!e.data.id || String(state.config.activeId) === String(e.data.id))) {
-        fadeToLayer(iframe, [videoA, videoB, imgLayer]);
+  // 监听 WebWallGL 场景首帧就绪 / 兜底回落通知（防重复绑定）
+  if (!window.__AGY_WE_MSG_BOUND__) {
+    window.__AGY_WE_MSG_BOUND__ = true;
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      const iframe = document.getElementById('agy-we-iframe');
+      const videoA = document.getElementById('agy-we-video-a');
+      const videoB = document.getElementById('agy-we-video-b');
+      const imgLayer = document.getElementById('agy-we-image');
+      if (e.data.type === 'WE_SCENE_READY') {
+        if (iframe && iframe.style.display !== 'none' && (!e.data.id || String(state.config.activeId) === String(e.data.id))) {
+          fadeToLayer(iframe, [videoA, videoB, imgLayer]);
+        }
+      } else if (e.data.type === 'WE_SCENE_FALLBACK' && e.data.id) {
+        if (String(state.config.activeId) === String(e.data.id) && imgLayer) {
+          imgLayer.onerror = () => { imgLayer.src = `${SERVER_URL}/media/preview/${e.data.id}`; };
+          imgLayer.src = `${SERVER_URL}/media/frame/${e.data.id}`;
+          fadeToLayer(imgLayer, [videoA, videoB, iframe]);
+        }
       }
-    } else if (e.data.type === 'WE_SCENE_FALLBACK' && e.data.id) {
-      if (String(state.config.activeId) === String(e.data.id) && imgLayer) {
-        imgLayer.onerror = () => { imgLayer.src = `${SERVER_URL}/media/preview/${e.data.id}`; };
-        imgLayer.src = `${SERVER_URL}/media/frame/${e.data.id}`;
-        fadeToLayer(imgLayer, [videoA, videoB, iframe]);
-      }
-    }
-  });
+    });
+  }
 
   // 8. 应用壁纸
   async function applyWallpaperById(id, syncServer = true) {
@@ -4569,6 +4884,11 @@
       nextVideo.crossOrigin = 'anonymous';
       nextVideo.loop = true;
       nextVideo.playsInline = true;
+      nextVideo.disablePictureInPicture = true;
+      nextVideo.disableRemotePlayback = true;
+      nextVideo.setAttribute('playsinline', '');
+      nextVideo.setAttribute('disablepictureinpicture', '');
+      nextVideo.setAttribute('disableremoteplayback', '');
       nextVideo.muted = state.config.muted;
       nextVideo.volume = state.config.volume / 100;
       nextVideo.playbackRate = state.config.playbackRate || 1.0;
@@ -4593,8 +4913,7 @@
       };
       nextVideo.onseeked = () => {
         if (thisGen !== switchGeneration || !nextVideo.classList.contains('active')) return;
-        const now = Date.now();
-        if (lastSampleWallpaperId === String(target.id) && (now - lastSampleTimestamp) < 2000) return;
+        if (lastSampleWallpaperId === String(target.id) && state.measuredLuminance !== null) return;
         sampleActiveWallpaperLuminance(nextVideo, target.id);
       };
       nextVideo.onplaying = startCrossfade;
@@ -4775,9 +5094,17 @@
       } catch (_) {}
     }
   }
-  window.addEventListener('blur', () => { isWindowFocused = false; updateThermalState(); });
-  window.addEventListener('focus', () => { isWindowFocused = true; updateThermalState(); });
-  document.addEventListener('visibilitychange', updateThermalState);
+  if (!window.__AGY_WE_THERMAL_BOUND__) {
+    window.__AGY_WE_THERMAL_BOUND__ = true;
+    window.addEventListener('blur', () => { isWindowFocused = false; updateThermalState(); });
+    window.addEventListener('focus', () => { isWindowFocused = true; updateThermalState(); });
+    document.addEventListener('visibilitychange', () => {
+      updateThermalState();
+      if (!document.hidden && window.__AGY_WE_SCHEDULE_LAYOUT__) {
+        window.__AGY_WE_SCHEDULE_LAYOUT__(false);
+      }
+    });
+  }
 
   let lastCapsuleDock = null;
   function ensureUsageCapsuleStyled() {
@@ -4912,27 +5239,121 @@
   }
 
   let capsuleObserverStarted = false;
-  function watchUsageCapsule() {
+  let capsuleThrottleTimer = null;
+  let capsuleIdleHandle = null;
+
+  function isIrrelevantMutation(m) {
+    const target = m.target;
+    if (!target) return true;
+    const tag = target.nodeName;
+    if (tag === 'STYLE' || tag === 'SCRIPT') return true;
+    const el = target.nodeType === 1 ? target : target.parentElement;
+    if (el && el.closest && (el.closest('#agy-we-modal') || el.closest('#agy-we-bg-container'))) {
+      return true;
+    }
+    if (m.type === 'childList') {
+      const nodes = [...m.addedNodes, ...m.removedNodes];
+      if (nodes.length > 0 && nodes.every(n => {
+        if (!n) return true;
+        const nTag = n.nodeName;
+        if (nTag === 'STYLE' || nTag === 'SCRIPT') return true;
+        return n.nodeType === 1 && (n.id === 'agy-we-modal' || n.id === 'agy-we-bg-container' || n.id === 'agy-we-style');
+      })) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function runIdleEmptyScan() {
+    capsuleIdleHandle = null;
+    if (document.hidden) return;
     ensureUsageCapsuleStyled();
     syncEmptyAgentResponses();
+  }
+
+  function scheduleIdleEmptyScan() {
+    if (capsuleIdleHandle !== null) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      capsuleIdleHandle = window.requestIdleCallback(runIdleEmptyScan, { timeout: 500 });
+    } else {
+      capsuleIdleHandle = setTimeout(runIdleEmptyScan, 0);
+    }
+  }
+
+  function watchUsageCapsule() {
+    ensureUsageCapsuleStyled();
+    if (!document.hidden) syncEmptyAgentResponses();
     if (capsuleObserverStarted || !document.body) return;
     capsuleObserverStarted = true;
     if (window.__AGY_WE_CAPSULE_OBS__) {
       try { window.__AGY_WE_CAPSULE_OBS__.disconnect(); } catch (_) {}
     }
-    let throttleTimer = null;
-    const obs = new MutationObserver(() => {
-      if (throttleTimer) return;
-      throttleTimer = setTimeout(() => {
-        throttleTimer = null;
-        ensureUsageCapsuleStyled();
-        syncEmptyAgentResponses();
-      }, 250);
+    const obs = new MutationObserver((mutations) => {
+      if (document.hidden || capsuleThrottleTimer) return;
+      if (!mutations || mutations.every(isIrrelevantMutation)) return;
+      capsuleThrottleTimer = setTimeout(() => {
+        capsuleThrottleTimer = null;
+        if (document.hidden) return;
+        scheduleIdleEmptyScan();
+      }, 450);
     });
-    // 取消 characterData: true，消除 AI 流式打字每吐一字都全树扫描的高频主线程开销
+    // 取消 characterData: true，过滤 #agy-we-modal 与 style/script 无关变更，450ms 节流 + 空闲调度
     obs.observe(document.body, { childList: true, subtree: true });
     window.__AGY_WE_CAPSULE_OBS__ = obs;
   }
+
+  function isCoreMounted() {
+    const style = document.getElementById('agy-we-style');
+    return !!(
+      style &&
+      style.getAttribute('data-gw-build') === GW_BUILD_ID &&
+      document.getElementById('agy-we-bg-container') &&
+      document.getElementById('agy-we-modal') &&
+      document.getElementById('agy-mascot-avatar')
+    );
+  }
+
+  // 热刷新接口：清理旧观察器与定时调度，就地应用最新样式与顶栏几何
+  window.__AGY_WE_HOT_REFRESH__ = function(options = {}) {
+    if (capsuleThrottleTimer) {
+      clearTimeout(capsuleThrottleTimer);
+      capsuleThrottleTimer = null;
+    }
+    if (capsuleIdleHandle !== null) {
+      if (typeof window.cancelIdleCallback === 'function') {
+        try { window.cancelIdleCallback(capsuleIdleHandle); } catch (_) {}
+      } else {
+        clearTimeout(capsuleIdleHandle);
+      }
+      capsuleIdleHandle = null;
+    }
+    if (window.__AGY_WE_CAPSULE_OBS__) {
+      try { window.__AGY_WE_CAPSULE_OBS__.disconnect(); } catch (_) {}
+      window.__AGY_WE_CAPSULE_OBS__ = null;
+    }
+    capsuleObserverStarted = false;
+    injectStyles(!!options.forceStyle);
+    applyAppearance();
+    mountDOM();
+    applyDrawerLayoutVars();
+    applyFilters();
+    applyPlaybackSettings();
+    watchUsageCapsule();
+    if (options.refreshInventory) {
+      fetchInventory(true);
+    }
+    const root = document.documentElement;
+    return {
+      build: GW_BUILD_ID,
+      topbarH: root.style.getPropertyValue('--we-topbar-h'),
+      mascotTop: root.style.getPropertyValue('--we-mascot-top'),
+      mascotLeft: root.style.getPropertyValue('--we-mascot-left'),
+      drawerW: root.style.getPropertyValue('--we-sidebar-dock-w'),
+      drawerOpen: !!state.modalOpen,
+      inventoryCount: Array.isArray(state.wallpapers) ? state.wallpapers.length : 0,
+    };
+  };
 
   // 9. 自启动保证
   function ensureMounted() {
@@ -4954,5 +5375,7 @@
   } else {
     ensureMounted();
   }
-  setTimeout(ensureMounted, 300);
+  setTimeout(() => {
+    if (!isCoreMounted()) ensureMounted();
+  }, 300);
 })();

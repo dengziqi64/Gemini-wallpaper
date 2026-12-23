@@ -1,6 +1,7 @@
 "use strict";
 const path = require("node:path");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const { app, BrowserWindow, Menu, session } = require("electron");
 
 if (!app.commandLine.hasSwitch("remote-debugging-port")) {
@@ -279,6 +280,12 @@ const weBaseDir = path.join(process.env.APPDATA || "", "AntigravityCustomCache",
 const weServerPath = path.join(weBaseDir, "server.js");
 const weClientPath = path.join(weBaseDir, "client_we.js");
 
+function isLocalAntigravityUrl(u) {
+  if (!u || typeof u !== "string") return false;
+  if (/^https?:\/\/(?:127\.0\.0\.1|localhost):43196(?:[/?#]|$)/i.test(u)) return false;
+  return /^https?:\/\/(?:127\.0\.0\.1|localhost):\d+(?:[/?#]|$)/i.test(u);
+}
+
 function relaxCspValue(cspValue) {
   if (typeof cspValue !== "string" || !cspValue.trim()) return cspValue;
   const weOrigin = "http://127.0.0.1:43196";
@@ -314,9 +321,7 @@ function installWallpaperCspRelaxation() {
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       try {
         const url = typeof details.url === "string" ? details.url : "";
-        const isHostLocal =
-          (url.startsWith("https://127.0.0.1:") || url.startsWith("http://127.0.0.1:")) &&
-          !url.startsWith("http://127.0.0.1:43196");
+        const isHostLocal = isLocalAntigravityUrl(url);
         if (!isHostLocal || !details.responseHeaders) {
           return callback({});
         }
@@ -345,6 +350,41 @@ function installWallpaperCspRelaxation() {
 
 app.whenReady().then(installWallpaperCspRelaxation);
 
+function findStandaloneNode() {
+  const candidates = [];
+  if (process.env.ProgramFiles) {
+    candidates.push(path.join(process.env.ProgramFiles, "nodejs", "node.exe"));
+  }
+  if (process.env.LOCALAPPDATA) {
+    candidates.push(path.join(process.env.LOCALAPPDATA, "Programs", "nodejs", "node.exe"));
+  }
+  if (typeof process.env.PATH === "string" && process.env.PATH) {
+    const pathDirs = process.env.PATH.split(path.delimiter);
+    for (const dir of pathDirs) {
+      const cleaned = dir ? dir.trim().replace(/^"+|"+$/g, "") : "";
+      if (cleaned) {
+        candidates.push(path.join(cleaned, "node.exe"));
+      }
+    }
+  }
+  const seen = new Set();
+  for (const rawCandidate of candidates) {
+    if (!rawCandidate) continue;
+    const normalized = path.normalize(rawCandidate);
+    const key = normalized.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (/[\\/]Antigravity[\\/]bin[\\/]node\.exe$/i.test(normalized)) continue;
+    try {
+      const st = fs.statSync(normalized);
+      if (st.isFile() && st.size > 100000) {
+        return normalized;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
 function ensureWallpaperEngineServer() {
   try {
     if (!fs.existsSync(weServerPath)) return;
@@ -355,8 +395,17 @@ function ensureWallpaperEngineServer() {
     req.on("error", () => {
       try {
         const { spawn } = require("node:child_process");
-        const env = Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: "1" });
-        const child = spawn(process.execPath, [weServerPath], {
+        const standaloneNode = findStandaloneNode();
+        const env = Object.assign({}, process.env);
+        let execBin;
+        if (standaloneNode) {
+          execBin = standaloneNode;
+          delete env.ELECTRON_RUN_AS_NODE;
+        } else {
+          execBin = process.execPath;
+          env.ELECTRON_RUN_AS_NODE = "1";
+        }
+        const child = spawn(execBin, [weServerPath], {
           cwd: weBaseDir,
           env: env,
           detached: true,
@@ -371,48 +420,163 @@ function ensureWallpaperEngineServer() {
 }
 ensureWallpaperEngineServer();
 
-function injectWallpaperEngine(wc) {
+const fileCache = {
+  data: { mtimeMs: 0, size: -1, hash: "", parsedJson: "", exact: {} },
+  runner: { mtimeMs: 0, size: -1, code: "" },
+  weClient: { mtimeMs: 0, size: -1, code: "" }
+};
+const wcInjectedDataHash = new WeakMap();
+const wcInjectedWe = new WeakMap();
+const wcInjectedCss = new WeakMap();
+
+function getCachedData() {
   try {
-    if (!wc || wc.isDestroyed() || typeof wc.executeJavaScript !== "function") return;
-    const u = typeof wc.getURL === "function" ? wc.getURL() : "";
-    if (!u || u.startsWith("data:") || u.startsWith("devtools:")) return;
-    if (fs.existsSync(weClientPath)) {
-      const weCode = fs.readFileSync(weClientPath, "utf-8");
-      const wrapped = "if (!window.__AGY_WE_LOADED__) { window.__AGY_WE_LOADED__ = true; " + weCode + "\n}";
-      wc.executeJavaScript(wrapped).catch(() => {});
+    const st = fs.statSync(dataPath);
+    if (st.mtimeMs !== fileCache.data.mtimeMs || st.size !== fileCache.data.size) {
+      const buf = fs.readFileSync(dataPath);
+      const hash = crypto.createHash("md5").update(buf).digest("hex");
+      const obj = JSON.parse(buf.toString("utf-8"));
+      fileCache.data = {
+        mtimeMs: st.mtimeMs,
+        size: st.size,
+        hash,
+        parsedJson: JSON.stringify(obj),
+        exact: (obj && obj.exact) || {}
+      };
     }
-  } catch (_) {}
+    return fileCache.data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getCachedRunner() {
+  try {
+    const st = fs.statSync(runnerPath);
+    if (st.mtimeMs !== fileCache.runner.mtimeMs || st.size !== fileCache.runner.size) {
+      fileCache.runner = {
+        mtimeMs: st.mtimeMs,
+        size: st.size,
+        code: fs.readFileSync(runnerPath, "utf-8")
+      };
+    }
+    return fileCache.runner;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getCachedWeClient() {
+  try {
+    const st = fs.statSync(weClientPath);
+    if (st.mtimeMs !== fileCache.weClient.mtimeMs || st.size !== fileCache.weClient.size) {
+      fileCache.weClient = {
+        mtimeMs: st.mtimeMs,
+        size: st.size,
+        code: fs.readFileSync(weClientPath, "utf-8")
+      };
+    }
+    return fileCache.weClient;
+  } catch (_) {
+    return null;
+  }
 }
 
 function injectTransparentBaseCss(wc) {
   try {
     if (!wc || wc.isDestroyed() || typeof wc.insertCSS !== "function") return;
+    if (wcInjectedCss.get(wc)) return;
     const u = typeof wc.getURL === "function" ? wc.getURL() : "";
-    if (!u || u.startsWith("data:") || u.startsWith("devtools:")) return;
-    wc.insertCSS("html, body, #root, #app { background: transparent !important; background-color: transparent !important; }").catch(() => {});
+    if (!isLocalAntigravityUrl(u)) return;
+    wcInjectedCss.set(wc, true);
+    wc.insertCSS("html, body, #root, #app { background: transparent !important; background-color: transparent !important; }").catch(() => {
+      wcInjectedCss.delete(wc);
+    });
   } catch (_) {}
 }
 
-function injectAntigravityI18n(wc) {
+async function ensureHubInjected(wc, isInPage) {
   try {
     if (!wc || wc.isDestroyed() || typeof wc.executeJavaScript !== "function") return;
-    if (fs.existsSync(runnerPath) && fs.existsSync(dataPath)) {
-      const dataStr = fs.readFileSync(dataPath, "utf-8");
-      const runnerCode = fs.readFileSync(runnerPath, "utf-8");
-      const script = `
-        (function(){
-          try {
-            window.__ANTIGRAVITY_I18N_DATA__ = ${JSON.stringify(JSON.parse(dataStr))};
-            ${runnerCode}
-            if (typeof window.__antigravity_translateWholePage === 'function') {
-              window.__antigravity_translateWholePage();
-            }
-          } catch(e) {}
-        })();
-      `;
-      wc.executeJavaScript(script).catch(() => {});
+    const u = typeof wc.getURL === "function" ? wc.getURL() : "";
+    if (!isLocalAntigravityUrl(u)) return;
+
+    const dCache = getCachedData();
+    const wantHash = dCache ? dCache.hash : "";
+
+    if (isInPage && wcInjectedDataHash.get(wc) === wantHash && wcInjectedWe.get(wc)) {
+      wc.executeJavaScript("if (typeof window.__antigravity_translateWholePage === 'function') window.__antigravity_translateWholePage();").catch(() => {});
+      return;
     }
-    injectWallpaperEngine(wc);
+
+    const state = await wc.executeJavaScript(
+      "(() => ({ n: !!window.electronNative, b: !!window.__ANTIGRAVITY_I18N_BOOTSTRAPPED__, h: window.__ANTIGRAVITY_I18N_DATA_HASH__ || '', w: !!window.__AGY_WE_LOADED__ }))()"
+    ).catch(() => null);
+    if (!state || !state.n) return;
+
+    injectTransparentBaseCss(wc);
+
+    if (dCache) {
+      if (!state.b) {
+        const rCache = getCachedRunner();
+        if (rCache) {
+          const fullScript = `
+            (function(){
+              try {
+                if (!window.electronNative || window.__ANTIGRAVITY_I18N_BOOTSTRAPPED__) return;
+                window.__ANTIGRAVITY_I18N_BOOTSTRAPPED__ = true;
+                window.__ANTIGRAVITY_I18N_DATA_HASH__ = ${JSON.stringify(dCache.hash)};
+                window.__ANTIGRAVITY_I18N_DATA__ = ${dCache.parsedJson};
+                ${rCache.code}
+              } catch(e) {}
+            })();
+          `;
+          await wc.executeJavaScript(fullScript).catch(() => {});
+        }
+      } else if (state.h !== dCache.hash) {
+        const mergeScript = `
+          (function(){
+            try {
+              const d = ${dCache.parsedJson};
+              window.__ANTIGRAVITY_I18N_DATA__ = d;
+              window.__ANTIGRAVITY_I18N_DATA_HASH__ = ${JSON.stringify(dCache.hash)};
+              if (d && d.exact) window.__ANTIGRAVITY_EXACT__ = Object.assign(window.__ANTIGRAVITY_EXACT__ || {}, d.exact);
+              if (d && d.reverse_map) window.__ANTIGRAVITY_REVERSE_MAP__ = Object.assign(window.__ANTIGRAVITY_REVERSE_MAP__ || {}, d.reverse_map);
+              if (d && Array.isArray(d.regex_rules)) {
+                const rules = [];
+                for (let i = 0; i < d.regex_rules.length; i++) {
+                  try {
+                    rules.push({ re: new RegExp(d.regex_rules[i].pattern), rep: d.regex_rules[i].replacement });
+                  } catch (_) {}
+                }
+                window.__ANTIGRAVITY_REGEX_RULES__ = rules;
+              }
+              if (d && Array.isArray(d.exemptions)) window.__ANTIGRAVITY_EXEMPTIONS__ = d.exemptions;
+              window.__ANTIGRAVITY_EXACT_LOWER__ = null;
+              window.__ANTIGRAVITY_PREFIX_ENTRIES__ = null;
+              if (typeof window.__antigravity_translateWholePage === 'function') window.__antigravity_translateWholePage();
+            } catch(e) {}
+          })();
+        `;
+        await wc.executeJavaScript(mergeScript).catch(() => {});
+      } else {
+        wc.executeJavaScript("if (typeof window.__antigravity_translateWholePage === 'function') window.__antigravity_translateWholePage();").catch(() => {});
+      }
+      wcInjectedDataHash.set(wc, dCache.hash);
+    } else {
+      wcInjectedDataHash.set(wc, "");
+    }
+
+    if (!state.w) {
+      const weCache = getCachedWeClient();
+      if (weCache) {
+        const wrapped = "if (window.electronNative && !window.__AGY_WE_LOADED__) { window.__AGY_WE_LOADED__ = true; " + weCache.code + "\n}";
+        await wc.executeJavaScript(wrapped).catch(() => {});
+        wcInjectedWe.set(wc, true);
+      }
+    } else {
+      wcInjectedWe.set(wc, true);
+    }
   } catch (_) {}
 }
 
@@ -420,18 +584,17 @@ if (Menu && typeof Menu.buildFromTemplate === "function") {
   const origBuildFromTemplate = Menu.buildFromTemplate.bind(Menu);
   function translateTemplate(items) {
     if (!Array.isArray(items)) return items;
-    let exactMap = {};
-    try {
-      if (fs.existsSync(dataPath)) {
-        exactMap = JSON.parse(fs.readFileSync(dataPath, "utf-8")).exact || {};
-      }
-    } catch (_) {}
+    const dCache = getCachedData();
+    const exactMap = (dCache && dCache.exact) || {};
     return items.map((item) => {
       if (!item) return item;
       const clone = Object.assign({}, item);
       if (typeof clone.label === "string") {
-        const clean = clone.label.trim();
-        if (exactMap[clean]) {
+        const raw = clone.label.trim();
+        const clean = raw.replace(/&/g, "").trim();
+        if (exactMap[raw]) {
+          clone.label = exactMap[raw];
+        } else if (exactMap[clean]) {
           clone.label = exactMap[clean];
         }
       }
@@ -452,12 +615,26 @@ if (Menu && typeof Menu.buildFromTemplate === "function") {
 }
 
 app.on("web-contents-created", (_event, wc) => {
-  wc.on("dom-ready", () => {
-    injectTransparentBaseCss(wc);
-    injectAntigravityI18n(wc);
+  wc.on("did-start-navigation", (detailsOrEv, _url, isInPlace, isMainFrame) => {
+    const main = typeof isMainFrame === "boolean"
+      ? isMainFrame
+      : Boolean(detailsOrEv && detailsOrEv.isMainFrame);
+    const sameDoc = typeof isInPlace === "boolean"
+      ? isInPlace
+      : Boolean(detailsOrEv && detailsOrEv.isSameDocument);
+    if (main && !sameDoc) {
+      wcInjectedCss.delete(wc);
+      wcInjectedDataHash.delete(wc);
+      wcInjectedWe.delete(wc);
+    }
   });
-  wc.on("did-finish-load", () => injectAntigravityI18n(wc));
-  wc.on("did-navigate-in-page", () => injectAntigravityI18n(wc));
+  wc.on("dom-ready", () => {
+    wcInjectedDataHash.delete(wc);
+    wcInjectedWe.delete(wc);
+    ensureHubInjected(wc, false);
+  });
+  wc.on("did-finish-load", () => ensureHubInjected(wc, true));
+  wc.on("did-navigate-in-page", () => ensureHubInjected(wc, true));
 });
 
 require.main.filename = originalMain;

@@ -71,7 +71,7 @@ function Read-AsarPackageVersion {
             }
         }
     } catch {}
-    return '2.37.0'
+    return '2.43.0'
 }
 
 function Test-IsStandaloneBootstrapAsar {
@@ -82,7 +82,8 @@ function Test-IsStandaloneBootstrapAsar {
         if ($item.Length -gt 262144) { return $false }
         $meta = Read-AsarMetadata -AsarPath $AsarPath
         $names = @($meta.Header.files.PSObject.Properties.Name | Sort-Object)
-        if (($names -join ',') -ne 'index.js,package.json') { return $false }
+        $manifest = ($names -join ',')
+        if ($manifest -ne '.custom_bootstrap.json,index.js,package.json' -and $manifest -ne 'index.js,package.json') { return $false }
         $idxProp = $meta.Header.files.'index.js'
         $idxText = [System.Text.Encoding]::UTF8.GetString($meta.Bytes, $meta.BaseOffset + [int]$idxProp.offset, [int]$idxProp.size)
         return ($idxText -notmatch '\.bettergravity')
@@ -94,13 +95,19 @@ function Test-IsStandaloneBootstrapAsar {
 function Write-StandaloneAsar {
     param(
         [string]$OutPath,
+        [byte[]]$MarkerBytes,
         [byte[]]$IndexBytes,
         [byte[]]$PackageBytes
     )
+    $markerOffset = 0
+    $indexOffset = $MarkerBytes.Length
+    $pkgOffset = $MarkerBytes.Length + $IndexBytes.Length
+
     $headerObj = [ordered]@{
         files = [ordered]@{
-            'index.js'     = [ordered]@{ size = $IndexBytes.Length; offset = '0' }
-            'package.json' = [ordered]@{ size = $PackageBytes.Length; offset = [string]$IndexBytes.Length }
+            '.custom_bootstrap.json' = [ordered]@{ size = $MarkerBytes.Length; offset = [string]$markerOffset }
+            'index.js'               = [ordered]@{ size = $IndexBytes.Length; offset = [string]$indexOffset }
+            'package.json'           = [ordered]@{ size = $PackageBytes.Length; offset = [string]$pkgOffset }
         }
     }
     $headerJson = $headerObj | ConvertTo-Json -Compress -Depth 5
@@ -111,20 +118,74 @@ function Write-StandaloneAsar {
 
     $ms = New-Object System.IO.MemoryStream
     $bw = New-Object System.IO.BinaryWriter($ms)
-    $bw.Write([uint32]4)
-    $bw.Write([uint32]($alignedLen + 8))
-    $bw.Write([uint32]($alignedLen + 4))
-    $bw.Write([uint32]$strLen)
-    $bw.Write($headerBytes)
-    if ($padCount -gt 0) {
-        $bw.Write((New-Object byte[] $padCount))
+    try {
+        $bw.Write([uint32]4)
+        $bw.Write([uint32]($alignedLen + 8))
+        $bw.Write([uint32]($alignedLen + 4))
+        $bw.Write([uint32]$strLen)
+        $bw.Write($headerBytes)
+        if ($padCount -gt 0) {
+            $bw.Write((New-Object byte[] $padCount))
+        }
+        $bw.Write($MarkerBytes)
+        $bw.Write($IndexBytes)
+        $bw.Write($PackageBytes)
+        $bw.Flush()
+        $asarBytes = $ms.ToArray()
+    } finally {
+        $bw.Dispose()
+        $ms.Dispose()
     }
-    $bw.Write($IndexBytes)
-    $bw.Write($PackageBytes)
-    $bw.Flush()
-    [System.IO.File]::WriteAllBytes($OutPath, $ms.ToArray())
-    $bw.Dispose()
-    $ms.Dispose()
+
+    $tmpPath = "$OutPath.tmp"
+    [System.IO.File]::WriteAllBytes($tmpPath, $asarBytes)
+
+    # 回读验证临时 ASAR 结构、清单与边界完整性，防止半截损坏文件进入目标位置
+    try {
+        $meta = Read-AsarMetadata -AsarPath $tmpPath
+        foreach ($reqKey in @('.custom_bootstrap.json', 'index.js', 'package.json')) {
+            $prop = $meta.Header.files.$reqKey
+            if (-not $prop) {
+                throw "临时 ASAR 缺少条目: $reqKey"
+            }
+            $off = [int64]$prop.offset
+            $sz = [int64]$prop.size
+            if ($off -lt 0 -or $sz -le 0 -or ($meta.BaseOffset + $off + $sz) -gt $meta.Bytes.Length) {
+                throw "临时 ASAR 条目越界: $reqKey"
+            }
+        }
+        $markerProp = $meta.Header.files.'.custom_bootstrap.json'
+        $null = [System.Text.Encoding]::UTF8.GetString($meta.Bytes, $meta.BaseOffset + [int]$markerProp.offset, [int]$markerProp.size) | ConvertFrom-Json
+        $pkgProp = $meta.Header.files.'package.json'
+        $null = [System.Text.Encoding]::UTF8.GetString($meta.Bytes, $meta.BaseOffset + [int]$pkgProp.offset, [int]$pkgProp.size) | ConvertFrom-Json
+    } catch {
+        Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+        throw "临时 ASAR 回读校验失败: $($_.Exception.Message)"
+    }
+
+    # 短锁重试原子替换目标 app.asar（最多 6 次，每次间隔 300ms）
+    $replaced = $false
+    $lastErr = $null
+    for ($attempt = 1; $attempt -le 6; $attempt++) {
+        try {
+            if (Test-Path -LiteralPath $OutPath) {
+                [System.IO.File]::Replace($tmpPath, $OutPath, [NullString]::Value)
+            } else {
+                [System.IO.File]::Move($tmpPath, $OutPath)
+            }
+            $replaced = $true
+            break
+        } catch {
+            $lastErr = $_
+            if ($attempt -lt 6) {
+                Start-Sleep -Milliseconds 300
+            }
+        }
+    }
+    if (-not $replaced) {
+        Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+        throw "原子替换 app.asar 失败（已重试 6 次）: $($lastErr.Exception.Message)"
+    }
 }
 
 $appAsarPath = Join-Path $ResourcesDir 'app.asar'
@@ -182,6 +243,13 @@ if ($Install) {
     }
 
     $hostVersion = Read-AsarPackageVersion -AsarPath $origAsarPath
+    $markerObj = [ordered]@{
+        schemaVersion      = 1
+        customBootstrap    = $true
+        source             = 'Gemini-wallpaper'
+        antigravityVersion = $hostVersion
+    }
+    $markerJsonText = $markerObj | ConvertTo-Json -Depth 3
     $pkgObj = [ordered]@{
         name        = 'antigravity'
         productName = 'Antigravity'
@@ -190,13 +258,18 @@ if ($Install) {
         main        = 'index.js'
     }
     $pkgJsonText = $pkgObj | ConvertTo-Json -Depth 3
+    $markerBytes = [System.Text.Encoding]::UTF8.GetBytes($markerJsonText)
     $idxBytes = [System.IO.File]::ReadAllBytes($bootstrapPath)
     $pkgBytes = [System.Text.Encoding]::UTF8.GetBytes($pkgJsonText)
 
-    Write-StandaloneAsar -OutPath $appAsarPath -IndexBytes $idxBytes -PackageBytes $pkgBytes
+    Write-StandaloneAsar -OutPath $appAsarPath -MarkerBytes $markerBytes -IndexBytes $idxBytes -PackageBytes $pkgBytes
 
     if (-not (Test-IsStandaloneBootstrapAsar -AsarPath $appAsarPath)) {
         throw '校验失败：新生成的 app.asar 未通过结构自检。'
+    }
+    $installedMeta = Read-AsarMetadata -AsarPath $appAsarPath
+    if (-not $installedMeta.Header.files.'.custom_bootstrap.json') {
+        throw '校验失败：新生成的 app.asar 缺少 .custom_bootstrap.json 标记。'
     }
 
     Write-Host "[OK] 独立引导版 app.asar 已安装 (version=$hostVersion, size=$((Get-Item -LiteralPath $appAsarPath).Length) bytes)" -ForegroundColor Green
